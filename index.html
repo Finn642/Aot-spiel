@@ -24,17 +24,24 @@
   }
   #topbar {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 3px 10px; background: #2a2a2a;
+    padding: 3px 8px; background: #2a2a2a;
     border-bottom: 2px solid #444;
-    flex-shrink: 0; font-size: 12px; height: 30px;
+    flex-shrink: 0; font-size: 12px; height: 32px;
+    gap: 6px;
   }
   #gasDisplay {
     display: flex; align-items: center; gap: 5px;
     background: #3a3a3a; padding: 2px 8px; border-radius: 6px;
-    font-weight: bold; color: #7ec8ff;
+    font-weight: bold; color: #7ec8ff; white-space: nowrap;
   }
-  #waveInfo { color: #ffb347; font-weight: bold; }
-  #worldInfo { color: #aaa; font-size: 11px; }
+  #waveInfo { color: #ffb347; font-weight: bold; white-space: nowrap; }
+  #worldInfo { color: #aaa; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #menuBtn {
+    background: #3a3a3a; color: #eee; border: 1px solid #555;
+    border-radius: 6px; padding: 3px 8px; font-size: 12px;
+    font-weight: bold; cursor: pointer; white-space: nowrap;
+  }
+  #menuBtn:active { background: #555; }
   #canvasWrap {
     flex: 1 1 auto; position: relative; overflow: hidden;
     display: flex; align-items: center; justify-content: center;
@@ -66,19 +73,60 @@
   .card .name { margin-top: 1px; font-weight: bold; color: #eee; }
   .card .cost { color: #7ec8ff; font-weight: bold; font-size: 10px; }
   #overlay {
-    position: absolute; inset: 0; background: rgba(0,0,0,0.85);
+    position: absolute; inset: 0; background: rgba(0,0,0,0.88);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; padding: 20px; z-index: 10;
+    text-align: center; padding: 14px; z-index: 10;
+    overflow-y: auto;
   }
   #overlay.hidden { display: none; }
-  #overlay h1 { color: #ffb347; margin: 0 0 10px; font-size: 22px; }
-  #overlay p { color: #ccc; margin: 6px 0; font-size: 14px; max-width: 400px; }
+  #ovStandard, #ovWorlds {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 100%; max-width: 440px;
+  }
+  #overlay h1 { color: #ffb347; margin: 0 0 8px; font-size: 21px; }
+  #overlay p { color: #ccc; margin: 4px 0; font-size: 13px; max-width: 400px; }
+  #ovButtons {
+    display: flex; flex-direction: column; gap: 8px;
+    align-items: center; margin-top: 14px; width: 100%;
+  }
   #overlay button {
-    margin-top: 16px; padding: 12px 28px;
+    padding: 11px 24px; min-width: 180px;
     background: #7ec8ff; color: #111; border: none;
-    border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer;
+    border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer;
   }
   #overlay button:active { transform: scale(0.96); }
+  #overlay button.secondary {
+    background: #444; color: #eee; font-size: 13px; padding: 8px 18px;
+    border: 1px solid #666;
+  }
+  .world-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    width: 100%;
+    margin-top: 10px;
+  }
+  .world-card {
+    background: #333;
+    border: 2px solid #555;
+    border-radius: 10px;
+    padding: 7px 4px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between;
+    min-height: 98px;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s;
+    font-size: 10px;
+  }
+  .world-card:active { transform: scale(0.96); }
+  .world-card.unlocked { border-color: #7ec8ff; background: #2a3d4f; }
+  .world-card.locked { opacity: 0.45; border-color: #444; cursor: not-allowed; }
+  .world-num { color: #ffb347; font-weight: bold; font-size: 11px; }
+  .world-name { font-weight: bold; font-size: 11px; color: #fff; line-height: 1.1; margin: 2px 0; }
+  .world-waves { color: #aaa; font-size: 9px; }
+  .world-boss { color: #ff6b6b; font-size: 9px; margin-top: 1px; line-height: 1.1; }
+  .world-status { margin-top: 4px; font-weight: bold; font-size: 10px; color: #7ec8ff; }
+  .world-card.locked .world-status { color: #888; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -88,13 +136,23 @@
     <div id="gasDisplay">⚡ <span id="gasVal">50</span></div>
     <div id="waveInfo">Welle 1</div>
     <div id="worldInfo">Mauer Maria</div>
+    <button id="menuBtn">🌍 Welten</button>
   </div>
   <div id="canvasWrap">
     <canvas id="canvas"></canvas>
     <div id="overlay">
-      <h1 id="ovTitle">Angriff der Titanen</h1>
-      <p id="ovText">Verteidige die Mauer!</p>
-      <button id="ovBtn">Spiel starten</button>
+      <div id="ovStandard">
+        <h1 id="ovTitle">Angriff der Titanen</h1>
+        <p id="ovText">Verteidige die Mauer!</p>
+        <div id="ovButtons">
+          <button id="ovBtn">Spiel starten</button>
+        </div>
+      </div>
+      <div id="ovWorlds" class="hidden">
+        <h1>🌍 Weltauswahl</h1>
+        <p>Wähle eine Welt zum Verteidigen</p>
+        <div id="worldGrid" class="world-grid"></div>
+      </div>
     </div>
   </div>
   <div id="bottomBar"></div>
@@ -124,28 +182,30 @@ const TITANS = {
   t15: { id:'t15', name:'15m Titan', emoji:'👾', hp: 260, speed: 0.18, dmg: 28, size: 1.1, color:'#5d4037' },
 };
 
+// ============ 9 BOSSE (nach deiner Reihenfolge, mit steigender Stärke) ============
 const BOSSES = {
-  angriff:     { id:'angriff',     name:'Ur-Titan des Angriffs',  emoji:'👹', hp: 900,  speed: 0.12, dmg: 55, size: 1.5, color:'#c0392b' },
-  ruestung:    { id:'ruestung',    name:'Ur-Titan der Rüstung',   emoji:'🛡️', hp: 1400, speed: 0.08, dmg: 70, size: 1.6, color:'#7f8c8d' },
-  koloss:      { id:'koloss',      name:'Koloss-Titan',            emoji:'🔥', hp: 1100, speed: 0.10, dmg: 80, size: 1.8, color:'#e74c3c' },
-  bestie:      { id:'bestie',      name:'Bestien-Titan',           emoji:'🐺', hp: 1200, speed: 0.14, dmg: 60, size: 1.6, color:'#6d4c41' },
-  weiblich:    { id:'weiblich',    name:'Weiblicher Titan',        emoji:'👩', hp: 1000, speed: 0.20, dmg: 65, size: 1.5, color:'#d35400' },
-  wagen:       { id:'wagen',       name:'Wagen-Titan',             emoji:'🐎', hp: 1300, speed: 0.22, dmg: 50, size: 1.5, color:'#8e44ad' },
-  hammer:      { id:'hammer',      name:'Hammer-Titan',            emoji:'🔨', hp: 1500, speed: 0.10, dmg: 75, size: 1.7, color:'#2c3e50' },
-  gruendung:   { id:'gruendung',   name:'Gründungs-Titan',         emoji:'🌟', hp: 1800, speed: 0.12, dmg: 85, size: 1.8, color:'#f39c12' },
-  kriegshammer:{ id:'kriegshammer',name:'Kriegshammer-Titan',     emoji:'⚡', hp: 2200, speed: 0.15, dmg: 95, size: 1.9, color:'#e67e22' },
+  koloss:       { id:'koloss',       name:'Koloss-Titan',          emoji:'🔥', hp: 600,  speed: 0.11, dmg: 45,  size: 1.4, color:'#e74c3c' },
+  ruestung:     { id:'ruestung',     name:'Rüstungs-Titan',        emoji:'🛡️', hp: 800,  speed: 0.08, dmg: 55,  size: 1.5, color:'#7f8c8d' },
+  bestie:       { id:'bestie',       name:'Bestien-Titan',         emoji:'🐺', hp: 950,  speed: 0.13, dmg: 50,  size: 1.5, color:'#6d4c41' },
+  weiblich:     { id:'weiblich',     name:'Weiblicher Titan',      emoji:'👩', hp: 1100, speed: 0.18, dmg: 60,  size: 1.5, color:'#d35400' },
+  jaw:          { id:'jaw',          name:'Jaw-Titan',             emoji:'🐊', hp: 1250, speed: 0.22, dmg: 55,  size: 1.4, color:'#27ae60' },
+  karren:       { id:'karren',       name:'Karren-Titan',          emoji:'🐎', hp: 1400, speed: 0.20, dmg: 65,  size: 1.5, color:'#8e44ad' },
+  angriff:      { id:'angriff',      name:'Angriffs-Titan',        emoji:'👹', hp: 1600, speed: 0.14, dmg: 75,  size: 1.6, color:'#c0392b' },
+  kriegshammer: { id:'kriegshammer', name:'Kriegshammer-Titan',    emoji:'⚡', hp: 1850, speed: 0.12, dmg: 85,  size: 1.7, color:'#e67e22' },
+  ur:           { id:'ur',           name:'Ur-Titan',              emoji:'🌟', hp: 2200, speed: 0.13, dmg: 100, size: 1.9, color:'#f39c12' },
 };
 
+// ============ 9 WELTEN MIT DEINER BOSS-REIHENFOLGE ============
 const WORLDS = [
-  { name:'Mauer Maria',   bg:'#1e2a1e', waves: 5,  enemies:['t5','t10'],           boss:'angriff' },
-  { name:'Mauer Rose',    bg:'#2a1e1e', waves: 6,  enemies:['t5','t10','t15'],     boss:'ruestung' },
-  { name:'Mauer Sina',    bg:'#1e1e2a', waves: 7,  enemies:['t10','t15'],          boss:'koloss' },
-  { name:'Der Wald',      bg:'#1a2a1a', waves: 7,  enemies:['t5','t10','t15'],     boss:'bestie' },
-  { name:'Die Küste',     bg:'#1a2a2e', waves: 8,  enemies:['t10','t15'],          boss:'weiblich' },
-  { name:'Der Untergrund',bg:'#222222', waves: 8,  enemies:['t5','t10','t15'],     boss:'wagen' },
-  { name:'Die Kristallhöhle',bg:'#2a1e2a', waves: 9, enemies:['t10','t15'],         boss:'hammer' },
-  { name:'Das Königreich',bg:'#2a2a1a', waves: 9,  enemies:['t5','t10','t15'],     boss:'gruendung' },
-  { name:'Das Finale',    bg:'#2a1a1a', waves: 10, enemies:['t10','t15'],          boss:'kriegshammer' },
+  { name:'Mauer Maria',      bg:'#1e2a1e', waves: 5,  enemies:['t5','t10'],        boss:'koloss' },
+  { name:'Mauer Rose',       bg:'#2a1e1e', waves: 6,  enemies:['t5','t10','t15'],  boss:'ruestung' },
+  { name:'Mauer Sina',       bg:'#1e1e2a', waves: 7,  enemies:['t10','t15'],       boss:'bestie' },
+  { name:'Der Wald',         bg:'#1a2a1a', waves: 7,  enemies:['t5','t10','t15'],  boss:'weiblich' },
+  { name:'Die Küste',        bg:'#1a2a2e', waves: 8,  enemies:['t10','t15'],       boss:'jaw' },
+  { name:'Der Untergrund',   bg:'#222222', waves: 8,  enemies:['t5','t10','t15'],  boss:'karren' },
+  { name:'Die Kristallhöhle',bg:'#2a1e2a', waves: 9,  enemies:['t10','t15'],       boss:'angriff' },
+  { name:'Das Königreich',   bg:'#2a2a1a', waves: 9,  enemies:['t5','t10','t15'],  boss:'kriegshammer' },
+  { name:'Das Finale',       bg:'#2a1a1a', waves: 10, enemies:['t10','t15'],       boss:'ur' },
 ];
 
 let canvas, ctx;
@@ -156,6 +216,7 @@ let game = {
   selectedChar: null, spawnQueue: [], spawnTimer: 0, bossSpawned: false,
   time: 0, screenShake: 0, lastTime: 0, audioCtx: null,
   images: {}, whiteImages: {},
+  maxUnlocked: 0,
 };
 
 // ============ BILD-LADER ============
@@ -235,6 +296,10 @@ function init() {
   preloadImages();
   updateUI();
   requestAnimationFrame(loop);
+
+  document.getElementById('menuBtn').addEventListener('click', () => {
+    showWorldSelect();
+  });
 }
 
 function resizeCanvas() {
@@ -369,7 +434,6 @@ function updateWaves(dt) {
 
   if (!game.waveActive) {
     game.spawnTimer += dt;
-    // Behoben: <= statt <, damit auch die letzte Welle (5/5) startet
     if (game.spawnTimer >= 2.0 && game.wave <= world.waves) {
       startWave();
     }
@@ -1049,42 +1113,94 @@ function playSound(type) {
   }
 }
 
+// ============ OVERLAY & WELTAUSWAHL ============
+function showOverlay(title, text, buttons) {
+  document.getElementById('ovWorlds').classList.add('hidden');
+  document.getElementById('ovStandard').classList.remove('hidden');
+  document.getElementById('ovTitle').textContent = title;
+  document.getElementById('ovText').textContent = text;
+  const container = document.getElementById('ovButtons');
+  container.innerHTML = '';
+  buttons.forEach(b => {
+    const btn = document.createElement('button');
+    btn.textContent = b.text;
+    if (b.secondary) btn.classList.add('secondary');
+    btn.onclick = () => {
+      document.getElementById('overlay').classList.add('hidden');
+      b.cb();
+    };
+    container.appendChild(btn);
+  });
+  document.getElementById('overlay').classList.remove('hidden');
+}
+
+function showWorldSelect() {
+  game.running = false;
+  document.getElementById('ovStandard').classList.add('hidden');
+  document.getElementById('ovWorlds').classList.remove('hidden');
+
+  const grid = document.getElementById('worldGrid');
+  grid.innerHTML = '';
+
+  WORLDS.forEach((w, i) => {
+    const unlocked = i <= game.maxUnlocked;
+    const boss = BOSSES[w.boss];
+    const card = document.createElement('div');
+    card.className = 'world-card ' + (unlocked ? 'unlocked' : 'locked');
+    card.innerHTML = `
+      <div class="world-num">Welt ${i + 1}</div>
+      <div class="world-name">${w.name}</div>
+      <div class="world-waves">${w.waves} Wellen</div>
+      <div class="world-boss">${boss ? boss.emoji + ' ' + boss.name : 'Boss'}</div>
+      <div class="world-status">${unlocked ? '▶ Spielen' : '🔒 Gesperrt'}</div>
+    `;
+    if (unlocked) {
+      card.onclick = () => {
+        document.getElementById('overlay').classList.add('hidden');
+        game.worldIndex = i;
+        startWorld();
+      };
+    } else {
+      card.onclick = () => playSound('error');
+    }
+    grid.appendChild(card);
+  });
+
+  document.getElementById('overlay').classList.remove('hidden');
+}
+
 // ============ GEWINN/VERLUST ============
 function winWorld() {
   game.running = false;
   playSound('win');
   const world = WORLDS[game.worldIndex];
   const nextWorld = game.worldIndex + 1;
+
+  if (nextWorld > game.maxUnlocked && nextWorld < WORLDS.length) {
+    game.maxUnlocked = nextWorld;
+    saveProgress();
+  }
+
   if (nextWorld >= WORLDS.length) {
-    showOverlay('🏆 SIEG!', 'Du hast alle 9 Welten verteidigt!', 'Nochmal spielen', () => {
-      game.worldIndex = 0; startWorld();
-    });
+    showOverlay('🏆 SIEG!', 'Du hast alle 9 Welten verteidigt!', [
+      { text: '🌍 Weltauswahl', cb: showWorldSelect },
+      { text: 'Welt 1 nochmal', cb: () => { game.worldIndex = 0; startWorld(); }, secondary: true }
+    ]);
   } else {
-    saveProgress(nextWorld);
-    showOverlay('🌍 Welt gewonnen!', `${world.name} verteidigt! Nächste: ${WORLDS[nextWorld].name}`, 'Weiter', () => {
-      game.worldIndex = nextWorld; startWorld();
-    });
+    showOverlay('🌍 Welt gewonnen!', `${world.name} verteidigt!`, [
+      { text: `Weiter: ${WORLDS[nextWorld].name}`, cb: () => { game.worldIndex = nextWorld; startWorld(); } },
+      { text: '🌍 Weltauswahl', cb: showWorldSelect, secondary: true }
+    ]);
   }
 }
 
 function loseGame() {
   game.running = false;
   playSound('lose');
-  showOverlay('💀 Niederlage', 'Ein Titan hat die Mauer erreicht!', 'Nochmal versuchen', () => {
-    startWorld();
-  });
-}
-
-function showOverlay(title, text, btnText, cb) {
-  document.getElementById('ovTitle').textContent = title;
-  document.getElementById('ovText').textContent = text;
-  const btn = document.getElementById('ovBtn');
-  btn.textContent = btnText;
-  btn.onclick = () => {
-    document.getElementById('overlay').classList.add('hidden');
-    cb();
-  };
-  document.getElementById('overlay').classList.remove('hidden');
+  showOverlay('💀 Niederlage', 'Ein Titan hat die Mauer erreicht!', [
+    { text: 'Nochmal versuchen', cb: () => startWorld() },
+    { text: '🌍 Weltauswahl', cb: showWorldSelect, secondary: true }
+  ]);
 }
 
 function startWorld() {
@@ -1095,35 +1211,36 @@ function startWorld() {
   game.gas = GAS_START; game.gasTimer = 0;
   game.selectedChar = null; game.screenShake = 0; game.time = 0;
   game.running = true; game.lastTime = 0;
+  document.getElementById('overlay').classList.add('hidden');
   updateUI();
   playSound('wave');
 }
 
-function saveProgress(worldIndex) {
-  try { localStorage.setItem('titanen_progress', JSON.stringify({ worldIndex })); } catch (e) {}
+// ============ SPEICHERSTAND ============
+function saveProgress() {
+  try {
+    localStorage.setItem('titanen_progress_v2', JSON.stringify({ maxUnlocked: game.maxUnlocked }));
+  } catch (e) {}
 }
 
 function loadProgress() {
   try {
-    const data = localStorage.getItem('titanen_progress');
+    const data = localStorage.getItem('titanen_progress_v2') || localStorage.getItem('titanen_progress');
     if (data) {
       const parsed = JSON.parse(data);
-      if (typeof parsed.worldIndex === 'number' && parsed.worldIndex >= 0 && parsed.worldIndex < WORLDS.length) {
-        game.worldIndex = parsed.worldIndex;
+      if (typeof parsed.maxUnlocked === 'number') {
+        game.maxUnlocked = Math.max(0, Math.min(WORLDS.length - 1, parsed.maxUnlocked));
+      } else if (typeof parsed.worldIndex === 'number') {
+        game.maxUnlocked = Math.max(0, Math.min(WORLDS.length - 1, parsed.worldIndex));
       }
     }
   } catch (e) {}
 }
 
+// ============ START ============
 window.addEventListener('load', () => {
   init();
-  document.getElementById('ovTitle').textContent = '⚔️ Angriff der Titanen';
-  document.getElementById('ovText').textContent = 'Verteidige die Mauer! Tippe unten auf eine Karte und dann auf ein Feld.';
-  document.getElementById('ovBtn').textContent = 'Spiel starten';
-  document.getElementById('ovBtn').onclick = () => {
-    document.getElementById('overlay').classList.add('hidden');
-    startWorld();
-  };
+  showWorldSelect();
 });
 
 window.addEventListener('resize', resizeCanvas);

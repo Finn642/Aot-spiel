@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Angriff der Titanen – Verteidigung der Mauer</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100dvh;
+    background: #1a1a1a; color: #eee;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    touch-action: manipulation;
+    user-select: none; -webkit-user-select: none;
+    position: fixed; top: 0; left: 0;
+  }
+  #game {
+    display: flex; flex-direction: column;
+    width: 100%; height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 3px 10px; background: #2a2a2a;
+    border-bottom: 2px solid #444;
+    flex-shrink: 0; font-size: 12px; height: 30px;
+  }
+  #gasDisplay {
+    display: flex; align-items: center; gap: 5px;
+    background: #3a3a3a; padding: 2px 8px; border-radius: 6px;
+    font-weight: bold; color: #7ec8ff;
+  }
+  #waveInfo { color: #ffb347; font-weight: bold; }
+  #worldInfo { color: #aaa; font-size: 11px; }
+  #canvasWrap {
+    flex: 1 1 auto; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    background: #0d0d0d; min-height: 0; padding: 4px 6px;
+  }
+  canvas {
+    display: block; touch-action: none;
+    background: #1e2a1e; border-radius: 6px;
+  }
+  #bottomBar {
+    display: flex; gap: 4px;
+    padding: 4px 6px; background: #2a2a2a;
+    border-top: 2px solid #444;
+    overflow-x: auto; overflow-y: hidden;
+    flex-shrink: 0; -webkit-overflow-scrolling: touch;
+    height: 84px; align-items: center;
+  }
+  .card {
+    flex: 0 0 auto; width: 68px; height: 70px;
+    background: #3a3a3a; border: 2px solid #555; border-radius: 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 2px; font-size: 9px; text-align: center; cursor: pointer;
+    transition: transform 0.1s, border-color 0.1s;
+  }
+  .card:active { transform: scale(0.95); }
+  .card.selected { border-color: #7ec8ff; background: #2a4a6a; }
+  .card.disabled { opacity: 0.4; }
+  .card .emoji { font-size: 20px; line-height: 1; }
+  .card .name { margin-top: 1px; font-weight: bold; color: #eee; }
+  .card .cost { color: #7ec8ff; font-weight: bold; font-size: 10px; }
+  #overlay {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.85);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 20px; z-index: 10;
+  }
+  #overlay.hidden { display: none; }
+  #overlay h1 { color: #ffb347; margin: 0 0 10px; font-size: 22px; }
+  #overlay p { color: #ccc; margin: 6px 0; font-size: 14px; max-width: 400px; }
+  #overlay button {
+    margin-top: 16px; padding: 12px 28px;
+    background: #7ec8ff; color: #111; border: none;
+    border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer;
+  }
+  #overlay button:active { transform: scale(0.96); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="topbar">
+    <div id="gasDisplay">⚡ <span id="gasVal">50</span></div>
+    <div id="waveInfo">Welle 1</div>
+    <div id="worldInfo">Mauer Maria</div>
+  </div>
+  <div id="canvasWrap">
+    <canvas id="canvas"></canvas>
+    <div id="overlay">
+      <h1 id="ovTitle">Angriff der Titanen</h1>
+      <p id="ovText">Verteidige die Mauer!</p>
+      <button id="ovBtn">Spiel starten</button>
+    </div>
+  </div>
+  <div id="bottomBar"></div>
+</div>
+
+<script>
+"use strict";
+
+const ROWS = 5, COLS = 9, CELL_W = 80, CELL_H = 80, MAUER_W = 70;
+const CANVAS_W = MAUER_W + COLS * CELL_W;
+const CANVAS_H = ROWS * CELL_H;
+const GAS_START = 50, GAS_REGEN = 25, GAS_TICK = 0.1;
+
+const CHARACTERS = [
+  { id: 'sara',  name: 'Sara Bluse',  emoji: '🏹', cost: 50,  hp: 80,  dmg: 12, range: 7,  atkSpeed: 1.2, type: 'shooter',  color: '#c9a227', anim: 'bow' },
+  { id: 'konni', name: 'Konni',        emoji: '🛡️', cost: 50,  hp: 260, dmg: 0,  range: 0.8, atkSpeed: 1.0, type: 'blocker',  color: '#8b7355', anim: 'shield' },
+  { id: 'mikara',name: 'Mikara Ackers',emoji: '⚔️', cost: 100, hp: 140, dmg: 22, range: 1.2, atkSpeed: 1.0, type: 'melee',    color: '#c0392b', anim: 'slash' },
+  { id: 'eron',  name: 'Eron Jäger',   emoji: '🗡️', cost: 125, hp: 160, dmg: 18, range: 4,  atkSpeed: 1.3, type: 'shooter',  color: '#2e86c1', anim: 'throw' },
+  { id: 'arvin', name: 'Arvin Arler',  emoji: '📣', cost: 75,  hp: 70,  dmg: 0,  range: 0,  atkSpeed: 1.0, type: 'buffer',   color: '#f1c40f', anim: 'pulse' },
+  { id: 'hanka', name: 'Hanka Zo',     emoji: '🧪', cost: 150, hp: 100, dmg: 30, range: 3,  atkSpeed: 2.0, type: 'aoe',      color: '#8e44ad', anim: 'spin' },
+  { id: 'levin', name: 'Levin Ackers', emoji: '🗡️', cost: 200, hp: 220, dmg: 45, range: 1.5, atkSpeed: 0.8, type: 'melee',    color: '#1abc9c', anim: 'slash' },
+];
+
+const TITANS = {
+  t5:  { id:'t5',  name:'5m Titan',  emoji:'👹', hp: 60,  speed: 0.35, dmg: 10, size: 0.7, color:'#8d6e63' },
+  t10: { id:'t10', name:'10m Titan', emoji:'👺', hp: 140, speed: 0.25, dmg: 18, size: 0.9, color:'#795548' },
+  t15: { id:'t15', name:'15m Titan', emoji:'👾', hp: 260, speed: 0.18, dmg: 28, size: 1.1, color:'#5d4037' },
+};
+
+const BOSSES = {
+  angriff:     { id:'angriff',     name:'Ur-Titan des Angriffs',  emoji:'👹', hp: 900,  speed: 0.12, dmg: 55, size: 1.5, color:'#c0392b' },
+  ruestung:    { id:'ruestung',    name:'Ur-Titan der Rüstung',   emoji:'🛡️', hp: 1400, speed: 0.08, dmg: 70, size: 1.6, color:'#7f8c8d' },
+  koloss:      { id:'koloss',      name:'Koloss-Titan',            emoji:'🔥', hp: 1100, speed: 0.10, dmg: 80, size: 1.8, color:'#e74c3c' },
+  bestie:      { id:'bestie',      name:'Bestien-Titan',           emoji:'🐺', hp: 1200, speed: 0.14, dmg: 60, size: 1.6, color:'#6d4c41' },
+  weiblich:    { id:'weiblich',    name:'Weiblicher Titan',        emoji:'👩', hp: 1000, speed: 0.20, dmg: 65, size: 1.5, color:'#d35400' },
+  wagen:       { id:'wagen',       name:'Wagen-Titan',             emoji:'🐎', hp: 1300, speed: 0.22, dmg: 50, size: 1.5, color:'#8e44ad' },
+  hammer:      { id:'hammer',      name:'Hammer-Titan',            emoji:'🔨', hp: 1500, speed: 0.10, dmg: 75, size: 1.7, color:'#2c3e50' },
+  gruendung:   { id:'gruendung',   name:'Gründungs-Titan',         emoji:'🌟', hp: 1800, speed: 0.12, dmg: 85, size: 1.8, color:'#f39c12' },
+  kriegshammer:{ id:'kriegshammer',name:'Kriegshammer-Titan',     emoji:'⚡', hp: 2200, speed: 0.15, dmg: 95, size: 1.9, color:'#e67e22' },
+};
+
+const WORLDS = [
+  { name:'Mauer Maria',   bg:'#1e2a1e', waves: 5,  enemies:['t5','t10'],           boss:'angriff' },
+  { name:'Mauer Rose',    bg:'#2a1e1e', waves: 6,  enemies:['t5','t10','t15'],     boss:'ruestung' },
+  { name:'Mauer Sina',    bg:'#1e1e2a', waves: 7,  enemies:['t10','t15'],          boss:'koloss' },
+  { name:'Der Wald',      bg:'#1a2a1a', waves: 7,  enemies:['t5','t10','t15'],     boss:'bestie' },
+  { name:'Die Küste',     bg:'#1a2a2e', waves: 8,  enemies:['t10','t15'],          boss:'weiblich' },
+  { name:'Der Untergrund',bg:'#222222', waves: 8,  enemies:['t5','t10','t15'],     boss:'wagen' },
+  { name:'Die Kristallhöhle',bg:'#2a1e2a', waves: 9, enemies:['t10','t15'],         boss:'hammer' },
+  { name:'Das Königreich',bg:'#2a2a1a', waves: 9,  enemies:['t5','t10','t15'],     boss:'gruendung' },
+  { name:'Das Finale',    bg:'#2a1a1a', waves: 10, enemies:['t10','t15'],          boss:'kriegshammer' },
+];
+
+let canvas, ctx;
+let game = {
+  running: false, worldIndex: 0, wave: 0, waveActive: false,
+  gas: GAS_START, gasTimer: 0,
+  grid: [], titans: [], projectiles: [], particles: [],
+  selectedChar: null, spawnQueue: [], spawnTimer: 0, bossSpawned: false,
+  time: 0, screenShake: 0, lastTime: 0, audioCtx: null,
+  images: {}, whiteImages: {},
+};
+
+// ============ BILD-LADER ============
+function loadImageAutoTransparent(name, src) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    const MAX = 256;
+    const ratio = Math.min(MAX / img.width, MAX / img.height);
+    const w = Math.max(1, Math.round(img.width * ratio));
+    const h = Math.max(1, Math.round(img.height * ratio));
+    const off = document.createElement('canvas');
+    off.width = w; off.height = h;
+    const octx = off.getContext('2d');
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    octx.drawImage(img, 0, 0, w, h);
+    try {
+      const data = octx.getImageData(0, 0, w, h);
+      const d = data.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i+1], b = d[i+2];
+        const br = (r + g + b) / 3;
+        const md = Math.max(Math.abs(r-g), Math.abs(g-b), Math.abs(r-b));
+        if (br > 235 && md < 20) d[i+3] = 0;
+        else if (br > 215 && md < 20) {
+          const alpha = Math.max(0, (240 - br) * 12);
+          d[i+3] = Math.min(d[i+3], Math.floor(alpha));
+        }
+      }
+      octx.putImageData(data, 0, 0);
+    } catch (err) {}
+
+    const FINAL = 128;
+    const off2 = document.createElement('canvas');
+    off2.width = FINAL; off2.height = FINAL;
+    const o2 = off2.getContext('2d');
+    o2.imageSmoothingEnabled = true;
+    o2.imageSmoothingQuality = 'high';
+    const r2 = Math.min(FINAL / w, FINAL / h);
+    const dw = w * r2, dh = h * r2;
+    o2.drawImage(off, (FINAL - dw) / 2, (FINAL - dh) / 2, dw, dh);
+
+    // Weiße Silhouette für Treffer-Blitz
+    const white = document.createElement('canvas');
+    white.width = FINAL; white.height = FINAL;
+    const wctx = white.getContext('2d');
+    wctx.drawImage(off2, 0, 0);
+    wctx.globalCompositeOperation = 'source-in';
+    wctx.fillStyle = '#ffffff';
+    wctx.fillRect(0, 0, FINAL, FINAL);
+
+    game.images[name] = off2;
+    game.whiteImages[name] = white;
+  };
+  img.onerror = () => {};
+  img.src = src;
+}
+
+function preloadImages() {
+  CHARACTERS.forEach(ch => loadImageAutoTransparent(ch.id, ch.id + '.png'));
+  Object.keys(TITANS).forEach(id => {
+    const file = id === 't5' ? 'titan5.png' : id === 't10' ? 'titan10.png' : 'titan15.png';
+    loadImageAutoTransparent(id, file);
+  });
+  Object.keys(BOSSES).forEach(id => loadImageAutoTransparent(id, 'boss_' + id + '.png'));
+}
+
+// ============ INIT ============
+function init() {
+  canvas = document.getElementById('canvas');
+  ctx = canvas.getContext('2d');
+  resizeCanvas();
+  buildGrid();
+  buildCards();
+  setupInput();
+  loadProgress();
+  preloadImages();
+  updateUI();
+  requestAnimationFrame(loop);
+}
+
+function resizeCanvas() {
+  if (!canvas) return;
+  const wrap = document.getElementById('canvasWrap');
+  const maxW = wrap.clientWidth - 12;
+  const maxH = wrap.clientHeight - 8;
+  const scale = Math.min(maxW / CANVAS_W, maxH / CANVAS_H);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(CANVAS_W * scale * dpr);
+  canvas.height = Math.floor(CANVAS_H * scale * dpr);
+  canvas.style.width = Math.floor(CANVAS_W * scale) + 'px';
+  canvas.style.height = Math.floor(CANVAS_H * scale) + 'px';
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+}
+
+function buildGrid() {
+  game.grid = [];
+  for (let r = 0; r < ROWS; r++) {
+    game.grid[r] = [];
+    for (let c = 0; c < COLS; c++) game.grid[r][c] = null;
+  }
+}
+
+function buildCards() {
+  const bar = document.getElementById('bottomBar');
+  bar.innerHTML = '';
+  CHARACTERS.forEach(ch => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.id = ch.id;
+    card.innerHTML = `
+      <div class="emoji">${ch.emoji}</div>
+      <div class="name">${ch.name.split(' ')[0]}</div>
+      <div class="cost">⚡${ch.cost}</div>
+    `;
+    card.addEventListener('click', () => selectCharacter(ch.id));
+    bar.appendChild(card);
+  });
+}
+
+function selectCharacter(id) {
+  if (!game.running) return;
+  const ch = CHARACTERS.find(c => c.id === id);
+  if (!ch) return;
+  if (game.gas < ch.cost) { playSound('error'); return; }
+  game.selectedChar = (game.selectedChar === id) ? null : id;
+  updateCardsUI();
+}
+
+function updateCardsUI() {
+  document.querySelectorAll('.card').forEach(card => {
+    const ch = CHARACTERS.find(c => c.id === card.dataset.id);
+    card.classList.toggle('selected', game.selectedChar === ch.id);
+    card.classList.toggle('disabled', game.gas < ch.cost);
+  });
+}
+
+function updateUI() {
+  document.getElementById('gasVal').textContent = Math.floor(game.gas);
+  document.getElementById('waveInfo').textContent = `Welle ${game.wave}/${WORLDS[game.worldIndex].waves}`;
+  document.getElementById('worldInfo').textContent = WORLDS[game.worldIndex].name;
+  updateCardsUI();
+}
+
+function setupInput() {
+  canvas.addEventListener('pointerdown', onCanvasClick);
+  canvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+}
+
+function onCanvasClick(e) {
+  if (!game.running || !game.selectedChar) return;
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (CANVAS_W / rect.width);
+  const y = (e.clientY - rect.top) * (CANVAS_H / rect.height);
+  if (x < MAUER_W) return;
+  const col = Math.floor((x - MAUER_W) / CELL_W);
+  const row = Math.floor(y / CELL_H);
+  if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return;
+  const ch = CHARACTERS.find(c => c.id === game.selectedChar);
+  if (!ch) return;
+  if (game.gas < ch.cost) { playSound('error'); return; }
+  if (game.grid[row][col]) return;
+
+  game.gas -= ch.cost;
+  game.grid[row][col] = {
+    ...ch, row, col,
+    x: MAUER_W + col * CELL_W + CELL_W / 2,
+    y: row * CELL_H + CELL_H / 2,
+    hp: ch.hp, maxHp: ch.hp, hpDisplay: ch.hp,
+    atkTimer: 0, buff: 0, alive: true, hitFlash: 0,
+    spawnAnim: 0.35, animTime: Math.random() * 10,
+    attackAnim: 0, attackDur: 0.3,
+  };
+  game.selectedChar = null;
+  playSound('place');
+  updateUI();
+}
+
+// ============ LOOP ============
+function loop(now) {
+  if (!game.lastTime) game.lastTime = now;
+  let dt = (now - game.lastTime) / 1000;
+  game.lastTime = now;
+  if (dt > 0.1) dt = 0.1;
+  if (game.running) update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  game.time += dt;
+  game.gasTimer += dt;
+  while (game.gasTimer >= GAS_TICK) {
+    game.gasTimer -= GAS_TICK;
+    game.gas = Math.min(999, game.gas + GAS_REGEN * GAS_TICK);
+  }
+  updateWaves(dt);
+  updateCharacters(dt);
+  updateTitans(dt);
+  updateProjectiles(dt);
+  updateParticles(dt);
+  if (game.screenShake > 0) game.screenShake = Math.max(0, game.screenShake - dt * 20);
+  updateUI();
+}
+
+function updateWaves(dt) {
+  const world = WORLDS[game.worldIndex];
+  if (!game.waveActive) {
+    game.spawnTimer += dt;
+    if (game.spawnTimer >= 2.0 && game.wave < world.waves) startWave();
+    return;
+  }
+  if (game.spawnQueue.length > 0) {
+    game.spawnTimer += dt;
+    if (game.spawnTimer >= 0.8) {
+      game.spawnTimer = 0;
+      spawnTitan(game.spawnQueue.shift());
+    }
+  }
+  if (game.spawnQueue.length === 0 && !game.bossSpawned && game.wave === world.waves) {
+    game.spawnTimer += dt;
+    if (game.spawnTimer >= 1.5) {
+      spawnTitan(world.boss, true);
+      game.bossSpawned = true;
+      game.spawnTimer = 0;
+      playSound('boss');
+      game.screenShake = 10;
+    }
+  }
+  if (game.spawnQueue.length === 0 && game.titans.length === 0) {
+    if (game.wave >= world.waves && game.bossSpawned) winWorld();
+    else if (game.wave < world.waves) {
+      game.wave++; game.waveActive = false; game.spawnTimer = 0;
+      playSound('wave');
+    }
+  }
+}
+
+function startWave() {
+  const world = WORLDS[game.worldIndex];
+  const count = 4 + game.wave * 2;
+  game.spawnQueue = [];
+  for (let i = 0; i < count; i++) {
+    const type = world.enemies[Math.floor(Math.random() * world.enemies.length)];
+    game.spawnQueue.push(type);
+  }
+  game.waveActive = true;
+  game.spawnTimer = 0;
+}
+
+function spawnTitan(typeId, isBoss = false) {
+  const data = isBoss ? BOSSES[typeId] : TITANS[typeId];
+  if (!data) return;
+  const row = Math.floor(Math.random() * ROWS);
+  game.titans.push({
+    ...data, isBoss, row,
+    x: CANVAS_W - 20,
+    y: row * CELL_H + CELL_H / 2,
+    hp: data.hp, maxHp: data.hp, hpDisplay: data.hp,
+    size: data.size,
+    attackTimer: 0, hitFlash: 0, alive: true,
+    spawnAnim: 0.4, animTime: Math.random() * 10,
+    attackAnim: 0, attackDur: 0.3,
+    walkPhase: Math.random() * 6,
+    lastStepIdx: 0,
+    dustTimer: 0,
+  });
+}
+
+function updateCharacters(dt) {
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const ch = game.grid[r][c];
+      if (!ch || !ch.alive) continue;
+      if (ch.hitFlash > 0) ch.hitFlash -= dt;
+      if (ch.buff > 0) ch.buff -= dt;
+      if (ch.spawnAnim > 0) ch.spawnAnim -= dt;
+      if (ch.attackAnim > 0) ch.attackAnim -= dt;
+      ch.animTime += dt;
+
+      if (ch.type === 'buffer') {
+        ch.atkTimer += dt;
+        if (ch.atkTimer >= 1.0) {
+          ch.atkTimer = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              if (dr === 0 && dc === 0) continue;
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && game.grid[nr][nc]) {
+                game.grid[nr][nc].buff = 3.0;
+              }
+            }
+          }
+          ch.attackAnim = 0.3; ch.attackDur = 0.3;
+          playSound('buff');
+        }
+        continue;
+      }
+
+      ch.atkTimer += dt;
+      const speedMult = ch.buff > 0 ? 1.5 : 1.0;
+      const interval = 1 / (ch.atkSpeed * speedMult);
+      if (ch.atkTimer >= interval) {
+        ch.atkTimer = 0;
+        performAttack(ch);
+      }
+    }
+  }
+}
+
+function performAttack(ch) {
+  if (ch.dmg <= 0) return;
+  const dmg = ch.buff > 0 ? ch.dmg * 1.5 : ch.dmg;
+
+  if (ch.type === 'shooter') {
+    const target = findTargetInRow(ch.row, ch.x, ch.range * CELL_W);
+    if (target) {
+      game.projectiles.push({
+        x: ch.x, y: ch.y, target, dmg, speed: 400,
+        color: ch.color, alive: true,
+      });
+      ch.attackAnim = 0.3; ch.attackDur = 0.3;
+      playSound('shoot');
+    }
+  } else if (ch.type === 'melee') {
+    const target = findTargetInRow(ch.row, ch.x, ch.range * CELL_W);
+    if (target) {
+      target.hp -= dmg;
+      target.hitFlash = 0.18;
+      ch.attackAnim = 0.3; ch.attackDur = 0.3;
+      playSound('hit');
+      spawnParticles(target.x, target.y, ch.color, 6);
+      if (target.hp <= 0) killTitan(target);
+    }
+  } else if (ch.type === 'aoe') {
+    const range = ch.range * CELL_W;
+    let hit = false;
+    game.titans.forEach(t => {
+      if (t.row === ch.row && t.x > ch.x && t.x - ch.x <= range) {
+        t.hp -= dmg;
+        t.hitFlash = 0.18;
+        spawnParticles(t.x, t.y, ch.color, 5);
+        hit = true;
+        if (t.hp <= 0) killTitan(t);
+      }
+    });
+    if (hit) { ch.attackAnim = 0.4; ch.attackDur = 0.4; playSound('aoe'); }
+  }
+}
+
+function findTargetInRow(row, fromX, range) {
+  let best = null, bestDist = Infinity;
+  for (const t of game.titans) {
+    if (t.row !== row || !t.alive) continue;
+    const dist = t.x - fromX;
+    if (dist >= -10 && dist <= range && dist < bestDist) {
+      bestDist = dist; best = t;
+    }
+  }
+  return best;
+}
+
+function updateTitans(dt) {
+  for (const t of game.titans) {
+    if (!t.alive) continue;
+    if (t.hitFlash > 0) t.hitFlash -= dt;
+    if (t.spawnAnim > 0) t.spawnAnim -= dt;
+    if (t.attackAnim > 0) t.attackAnim -= dt;
+    t.animTime += dt;
+
+    const target = findBlockingCharacter(t);
+    if (target) {
+      t.attackTimer += dt;
+      if (t.attackTimer >= 1.0) {
+        t.attackTimer = 0;
+        target.hp -= t.dmg;
+        target.hitFlash = 0.22;
+        t.attackAnim = 0.3; t.attackDur = 0.3;
+        spawnParticles(target.x, target.y, '#ff4444', 5);
+        playSound('titanHit');
+        if (target.hp <= 0) {
+          target.alive = false;
+          game.grid[target.row][target.col] = null;
+          spawnParticles(target.x, target.y, target.color, 12);
+        }
+      }
+    } else {
+      // Laufen + Stampf-Animation
+      t.x -= t.speed * 60 * dt;
+      t.walkPhase += dt * t.speed * 6;
+
+      // Staub alle halbe Schritte
+      const stepIdx = Math.floor(t.walkPhase / Math.PI);
+      if (stepIdx !== t.lastStepIdx) {
+        t.lastStepIdx = stepIdx;
+        spawnDust(t.x - 8, t.y + 28, t.size);
+      }
+
+      if (t.x <= MAUER_W + 10) { loseGame(); return; }
+    }
+  }
+  game.titans = game.titans.filter(t => t.alive);
+}
+
+function findBlockingCharacter(titan) {
+  const range = titan.size * 50 + 20;
+  let best = null, bestX = -Infinity;
+  for (let c = 0; c < COLS; c++) {
+    const ch = game.grid[titan.row][c];
+    if (!ch || !ch.alive) continue;
+    const dist = titan.x - ch.x;
+    if (dist >= -10 && dist <= range && ch.x > bestX) {
+      bestX = ch.x; best = ch;
+    }
+  }
+  return best;
+}
+
+function killTitan(t) {
+  t.alive = false;
+  spawnParticles(t.x, t.y, t.color, 18);
+  playSound('titanDie');
+  if (t.isBoss) game.screenShake = 15;
+}
+
+function updateProjectiles(dt) {
+  for (const p of game.projectiles) {
+    if (!p.alive) continue;
+    if (!p.target || !p.target.alive) { p.alive = false; continue; }
+    const dx = p.target.x - p.x;
+    const dy = p.target.y - p.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const step = p.speed * dt;
+    if (dist <= step + 10) {
+      p.target.hp -= p.dmg;
+      p.target.hitFlash = 0.18;
+      spawnParticles(p.target.x, p.target.y, p.color, 5);
+      playSound('hit');
+      if (p.target.hp <= 0) killTitan(p.target);
+      p.alive = false;
+    } else {
+      p.x += (dx / dist) * step;
+      p.y += (dy / dist) * step;
+      p.trail = p.trail || [];
+      p.trail.push({ x: p.x, y: p.y, life: 0.18 });
+      if (p.trail.length > 6) p.trail.shift();
+    }
+  }
+  game.projectiles = game.projectiles.filter(p => p.alive);
+}
+
+function spawnParticles(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    game.particles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 220,
+      vy: (Math.random() - 0.5) * 220,
+      life: 0.4 + Math.random() * 0.3,
+      maxLife: 0.7, color,
+      size: 2 + Math.random() * 3,
+    });
+  }
+}
+
+function spawnDust(x, y, size) {
+  for (let i = 0; i < 4; i++) {
+    game.particles.push({
+      x: x + (Math.random() - 0.5) * 20 * size,
+      y: y + (Math.random() - 0.5) * 6,
+      vx: (Math.random() - 0.5) * 50,
+      vy: -15 - Math.random() * 25,
+      life: 0.5 + Math.random() * 0.25,
+      maxLife: 0.75,
+      color: 'rgba(190,165,125,0.8)',
+      size: (3 + Math.random() * 3) * size,
+    });
+  }
+}
+
+function updateParticles(dt) {
+  for (const p of game.particles) {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 260 * dt;
+    p.life -= dt;
+  }
+  game.particles = game.particles.filter(p => p.life > 0);
+}
+
+// ============ RENDERN ============
+function render() {
+  const world = WORLDS[game.worldIndex];
+  ctx.save();
+  if (game.screenShake > 0) {
+    ctx.translate(
+      (Math.random() - 0.5) * game.screenShake,
+      (Math.random() - 0.5) * game.screenShake
+    );
+  }
+
+  ctx.fillStyle = world.bg;
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+  // Schachbrett-Muster für Tiefe
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if ((r + c) % 2 === 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.035)';
+        ctx.fillRect(MAUER_W + c * CELL_W, r * CELL_H, CELL_W, CELL_H);
+      }
+    }
+  }
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1;
+  for (let r = 0; r <= ROWS; r++) {
+    ctx.beginPath();
+    ctx.moveTo(MAUER_W, r * CELL_H);
+    ctx.lineTo(CANVAS_W, r * CELL_H);
+    ctx.stroke();
+  }
+  for (let c = 0; c <= COLS; c++) {
+    ctx.beginPath();
+    ctx.moveTo(MAUER_W + c * CELL_W, 0);
+    ctx.lineTo(MAUER_W + c * CELL_W, CANVAS_H);
+    ctx.stroke();
+  }
+
+  // Mauer
+  ctx.fillStyle = '#8b7355';
+  ctx.fillRect(0, 0, MAUER_W, CANVAS_H);
+  ctx.fillStyle = '#6b5a45';
+  for (let r = 0; r < ROWS; r++) {
+    ctx.fillRect(0, r * CELL_H + CELL_H - 4, MAUER_W, 4);
+  }
+  // Schatten rechts an der Mauer
+  const wallGrad = ctx.createLinearGradient(MAUER_W - 10, 0, MAUER_W, 0);
+  wallGrad.addColorStop(0, 'rgba(0,0,0,0)');
+  wallGrad.addColorStop(1, 'rgba(0,0,0,0.45)');
+  ctx.fillStyle = wallGrad;
+  ctx.fillRect(MAUER_W - 10, 0, 10, CANVAS_H);
+
+  ctx.fillStyle = '#a8896a';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.save();
+  ctx.translate(MAUER_W / 2, CANVAS_H / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('MAUER', 0, 0);
+  ctx.restore();
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const ch = game.grid[r][c];
+      if (!ch) continue;
+      drawCharacter(ch);
+    }
+  }
+
+  for (const t of game.titans) {
+    if (!t.alive) continue;
+    drawTitan(t);
+  }
+
+  for (const p of game.projectiles) {
+    if (!p.alive) continue;
+    if (p.trail) {
+      for (let i = 0; i < p.trail.length; i++) {
+        const tr = p.trail[i];
+        tr.life -= 0.016;
+        if (tr.life <= 0) continue;
+        ctx.globalAlpha = (tr.life / 0.18) * 0.55;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, 4 - i * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (const p of game.particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  if (game.selectedChar && game.running) {
+    ctx.fillStyle = 'rgba(126,200,255,0.13)';
+    ctx.fillRect(MAUER_W, 0, CANVAS_W - MAUER_W, CANVAS_H);
+  }
+
+  ctx.restore();
+}
+
+// ============ PvZ-2.5D CHARAKTER ============
+function drawCharacter(ch) {
+  // Spawn-Pop mit Überschwingen
+  let spawnScale = 1;
+  if (ch.spawnAnim > 0) {
+    const t = 1 - ch.spawnAnim / 0.35;
+    if (t < 0.6) spawnScale = (t / 0.6) * 1.25;
+    else spawnScale = 1.25 - ((t - 0.6) / 0.4) * 0.25;
+  }
+
+  const t = ch.animTime;
+  // Idle-Wippen & Atmen (deutlich sichtbar!)
+  const idleBob = Math.sin(t * 3.2) * 3.5;
+  const idleBreath = Math.sin(t * 3.2 + Math.PI / 2) * 0.045;
+
+  let squashX = 1 - idleBreath;
+  let squashY = 1 + idleBreath;
+  let offsetX = 0, rot = 0;
+
+  // Angriffs-Ausfallschritt
+  if (ch.attackAnim > 0) {
+    const p = 1 - ch.attackAnim / ch.attackDur;
+    const lunge = Math.sin(p * Math.PI);
+    offsetX = lunge * 14;
+    squashX = 1 + lunge * 0.20;
+    squashY = 1 - lunge * 0.14;
+    rot = lunge * 0.11;
+  }
+
+  // Treffer-Wackeln
+  let shakeX = 0, shakeY = 0;
+  if (ch.hitFlash > 0) {
+    shakeX = (Math.random() - 0.5) * 9;
+    shakeY = (Math.random() - 0.5) * 5;
+  }
+
+  const baseSize = 68;
+  const w = baseSize * spawnScale * squashX;
+  const h = baseSize * spawnScale * squashY;
+  const cx = ch.x + offsetX + shakeX;
+  let cy = ch.y + idleBob + shakeY;
+
+  // Oben nicht rauslaufen (nur 2px Überschwingen erlaubt)
+  const minCy = h / 2 + 2;
+  if (cy < minCy) cy = minCy;
+
+  const footY = ch.y + baseSize / 2 - 6;
+
+  // Weicher Bodenschatten
+  ctx.save();
+  const shRad = 30 * spawnScale * (1 - idleBob * 0.014);
+  const sg = ctx.createRadialGradient(ch.x + offsetX, footY, 2, ch.x + offsetX, footY, shRad);
+  sg.addColorStop(0, 'rgba(0,0,0,0.6)');
+  sg.addColorStop(0.55, 'rgba(0,0,0,0.24)');
+  sg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sg;
+  ctx.beginPath();
+  ctx.ellipse(ch.x + offsetX, footY, shRad, 9.5 * spawnScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Spawn-Ring
+  if (ch.spawnAnim > 0) {
+    const p = 1 - ch.spawnAnim / 0.35;
+    const ringRad = 18 + p * 34;
+    ctx.save();
+    ctx.globalAlpha = (1 - p) * 0.85;
+    ctx.strokeStyle = '#7ec8ff';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.ellipse(ch.x, footY, ringRad, ringRad * 0.35, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Buff-Aura
+  if (ch.buff > 0) {
+    const pulse = 0.6 + Math.sin(t * 8) * 0.25;
+    const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, baseSize * 0.8);
+    grad.addColorStop(0, `rgba(255,215,0,${0.55 * pulse})`);
+    grad.addColorStop(0.65, `rgba(255,215,0,${0.22 * pulse})`);
+    grad.addColorStop(1, 'rgba(255,215,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, baseSize * 0.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const img = game.images[ch.id];
+  const drawImg = (ch.hitFlash > 0 && game.whiteImages[ch.id]) ? game.whiteImages[ch.id] : img;
+  if (drawImg) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+    ctx.drawImage(drawImg, -w / 2, -h / 2 - 4, w, h);
+    ctx.restore();
+  } else {
+    const size = 56 * spawnScale;
+    ctx.fillStyle = ch.hitFlash > 0 ? '#ffffff' : ch.color;
+    ctx.beginPath();
+    ctx.roundRect(cx - size/2, cy - size/2, size, size, 10);
+    ctx.fill();
+    ctx.font = `${28 * spawnScale}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ch.emoji, cx, cy - 4);
+  }
+
+  // HP-Bar mit weichem Gleiten
+  ch.hpDisplay += (ch.hp - ch.hpDisplay) * 0.15;
+  const hpPct = Math.max(0, ch.hpDisplay / ch.maxHp);
+  const barW = 48;
+  const barX = cx - barW / 2;
+  let barY = cy - h / 2 - 14;
+  if (barY < 6) barY = 6; // <-- FIX für oberste Reihe
+  ctx.fillStyle = 'rgba(0,0,0,0.8)';
+  ctx.fillRect(barX - 1, barY - 1, barW + 2, 6);
+  ctx.fillStyle = hpPct > 0.5 ? '#4caf50' : hpPct > 0.25 ? '#ff9800' : '#f44336';
+  ctx.fillRect(barX, barY, barW * hpPct, 4);
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.fillRect(barX, barY, barW * hpPct, 1.5);
+}
+
+// ============ PvZ-2.5D TITAN ============
+function drawTitan(t) {
+  let spawnScale = 1;
+  if (t.spawnAnim > 0) {
+    const p = 1 - t.spawnAnim / 0.4;
+    if (p < 0.6) spawnScale = (p / 0.6) * 1.2;
+    else spawnScale = 1.2 - ((p - 0.6) / 0.4) * 0.2;
+  }
+
+  // Stampf-Gang (deutlich sichtbar!)
+  const step = Math.sin(t.walkPhase);
+  const isWalking = t.attackAnim <= 0;
+  const hop = isWalking ? Math.abs(step) * (t.size * 9) : 0;
+  const swayRot = isWalking ? step * 0.06 : 0;
+
+  let squashX = 1 + (step * 0.055);
+  let squashY = 1 - (step * 0.055);
+
+  // Angriffs-Ausfall
+  let offsetX = 0, rot = swayRot;
+  if (t.attackAnim > 0) {
+    const p = 1 - t.attackAnim / t.attackDur;
+    const s = Math.sin(p * Math.PI);
+    offsetX = -s * 18;
+    rot = -s * 0.18;
+    squashX *= 1 + s * 0.18;
+    squashY *= 1 - s * 0.12;
+  }
+
+  // Treffer-Wackeln
+  let shakeX = 0, shakeY = 0;
+  if (t.hitFlash > 0) {
+    shakeX = (Math.random() - 0.5) * 10;
+    shakeY = (Math.random() - 0.5) * 6;
+  }
+
+  const baseSize = 74 * t.size;
+  const w = baseSize * spawnScale * squashX;
+  const h = baseSize * spawnScale * squashY;
+  const cx = t.x + offsetX + shakeX;
+  let cy = t.y + shakeY - hop;
+
+  const minCy = h / 2 + 2;
+  if (cy < minCy) cy = minCy;
+
+  const footY = t.y + baseSize / 2 - 8;
+
+  // Bodenschatten (schrumpft beim Hüpfen)
+  ctx.save();
+  const shRad = 32 * t.size * spawnScale * (1 - hop * 0.013);
+  const sg = ctx.createRadialGradient(t.x + offsetX, footY, 3, t.x + offsetX, footY, shRad);
+  sg.addColorStop(0, 'rgba(0,0,0,0.6)');
+  sg.addColorStop(0.55, 'rgba(0,0,0,0.24)');
+  sg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sg;
+  ctx.beginPath();
+  ctx.ellipse(t.x + offsetX, footY, shRad, 10 * t.size * spawnScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Boss-Glow
+  if (t.isBoss) {
+    const pulse = 0.55 + Math.sin(t.animTime * 4.5) * 0.25;
+    const grad = ctx.createRadialGradient(cx, cy, 6, cx, cy, baseSize * 0.85);
+    grad.addColorStop(0, `rgba(255,40,0,${0.45 * pulse})`);
+    grad.addColorStop(0.6, `rgba(255,20,0,${0.18 * pulse})`);
+    grad.addColorStop(1, 'rgba(255,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, baseSize * 0.85, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const img = game.images[t.id];
+  const drawImg = (t.hitFlash > 0 && game.whiteImages[t.id]) ? game.whiteImages[t.id] : img;
+  if (drawImg) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+    ctx.drawImage(drawImg, -w / 2, -h / 2 - 4, w, h);
+    ctx.restore();
+
+    if (t.isBoss) {
+      ctx.save();
+      ctx.translate(cx, cy - h / 2 - 8);
+      ctx.rotate(Math.sin(t.animTime * 5) * 0.2);
+      ctx.font = `${baseSize * 0.32}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('👑', 0, 0);
+      ctx.restore();
+    }
+  } else {
+    const size = 56 * t.size * spawnScale;
+    ctx.fillStyle = t.hitFlash > 0 ? '#ffffff' : t.color;
+    ctx.beginPath();
+    ctx.roundRect(cx - size/2, cy - size/2, size, size, 8);
+    ctx.fill();
+    ctx.font = `${size * 0.6}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(t.emoji, cx, cy);
+  }
+
+  // HP-Bar mit Gleiten
+  t.hpDisplay += (t.hp - t.hpDisplay) * 0.15;
+  const hpPct = Math.max(0, t.hpDisplay / t.maxHp);
+  const barW = Math.max(50, baseSize * 0.85);
+  const barX = cx - barW / 2;
+  let barY = cy - h / 2 - 14;
+  if (barY < 6) barY = 6; // <-- FIX für oberste Reihe
+  ctx.fillStyle = 'rgba(0,0,0,0.8)';
+  ctx.fillRect(barX - 1, barY - 1, barW + 2, 6);
+  ctx.fillStyle = t.isBoss ? '#ffd700' : (hpPct > 0.5 ? '#4caf50' : hpPct > 0.25 ? '#ff9800' : '#f44336');
+  ctx.fillRect(barX, barY, barW * hpPct, 4);
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.fillRect(barX, barY, barW * hpPct, 1.5);
+}
+
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+    if (w < 2 * r) r = w / 2;
+    if (h < 2 * r) r = h / 2;
+    this.beginPath();
+    this.moveTo(x + r, y);
+    this.arcTo(x + w, y, x + w, y + h, r);
+    this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r);
+    this.arcTo(x, y, x + w, y, r);
+    this.closePath();
+    return this;
+  };
+}
+
+// ============ SOUND ============
+function getAudio() {
+  if (!game.audioCtx) {
+    try { game.audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch (e) { return null; }
+  }
+  if (game.audioCtx.state === 'suspended') game.audioCtx.resume();
+  return game.audioCtx;
+}
+
+function playTone(freq, duration, type = 'sine', volume = 0.15) {
+  const c = getAudio();
+  if (!c) return;
+  const osc = c.createOscillator();
+  const gain = c.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(volume, c.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(c.destination);
+  osc.start();
+  osc.stop(c.currentTime + duration);
+}
+
+function playSound(type) {
+  switch (type) {
+    case 'shoot':    playTone(880, 0.08, 'square', 0.08); break;
+    case 'hit':      playTone(220, 0.1, 'sawtooth', 0.1); break;
+    case 'titanHit': playTone(150, 0.15, 'sawtooth', 0.12); break;
+    case 'titanDie': playTone(110, 0.3, 'sine', 0.15); setTimeout(() => playTone(220, 0.2, 'sine', 0.1), 100); break;
+    case 'place':    playTone(660, 0.1, 'sine', 0.1); break;
+    case 'buff':     playTone(1320, 0.15, 'sine', 0.08); break;
+    case 'aoe':      playTone(440, 0.2, 'triangle', 0.1); break;
+    case 'wave':     playTone(523, 0.2, 'sine', 0.12); setTimeout(() => playTone(659, 0.2, 'sine', 0.12), 150); break;
+    case 'boss':     playTone(82, 0.5, 'sawtooth', 0.2); setTimeout(() => playTone(110, 0.5, 'sawtooth', 0.15), 250); break;
+    case 'error':    playTone(160, 0.15, 'square', 0.1); break;
+    case 'win':      playTone(523, 0.2, 'sine', 0.15); setTimeout(() => playTone(659, 0.2, 'sine', 0.15), 150); setTimeout(() => playTone(784, 0.3, 'sine', 0.15), 300); break;
+    case 'lose':     playTone(330, 0.3, 'sawtooth', 0.15); setTimeout(() => playTone(220, 0.5, 'sawtooth', 0.15), 250); break;
+  }
+}
+
+// ============ GEWINN/VERLUST ============
+function winWorld() {
+  game.running = false;
+  playSound('win');
+  const world = WORLDS[game.worldIndex];
+  const nextWorld = game.worldIndex + 1;
+  if (nextWorld >= WORLDS.length) {
+    showOverlay('🏆 SIEG!', 'Du hast alle 9 Welten verteidigt!', 'Nochmal spielen', () => {
+      game.worldIndex = 0; startWorld();
+    });
+  } else {
+    saveProgress(nextWorld);
+    showOverlay('🌍 Welt gewonnen!', `${world.name} verteidigt! Nächste: ${WORLDS[nextWorld].name}`, 'Weiter', () => {
+      game.worldIndex = nextWorld; startWorld();
+    });
+  }
+}
+
+function loseGame() {
+  game.running = false;
+  playSound('lose');
+  showOverlay('💀 Niederlage', 'Ein Titan hat die Mauer erreicht!', 'Nochmal versuchen', () => {
+    startWorld();
+  });
+}
+
+function showOverlay(title, text, btnText, cb) {
+  document.getElementById('ovTitle').textContent = title;
+  document.getElementById('ovText').textContent = text;
+  const btn = document.getElementById('ovBtn');
+  btn.textContent = btnText;
+  btn.onclick = () => {
+    document.getElementById('overlay').classList.add('hidden');
+    cb();
+  };
+  document.getElementById('overlay').classList.remove('hidden');
+}
+
+function startWorld() {
+  buildGrid();
+  game.titans = []; game.projectiles = []; game.particles = [];
+  game.spawnQueue = []; game.wave = 1; game.waveActive = false;
+  game.bossSpawned = false; game.spawnTimer = 0;
+  game.gas = GAS_START; game.gasTimer = 0;
+  game.selectedChar = null; game.screenShake = 0; game.time = 0;
+  game.running = true; game.lastTime = 0;
+  updateUI();
+  playSound('wave');
+}
+
+function saveProgress(worldIndex) {
+  try { localStorage.setItem('titanen_progress', JSON.stringify({ worldIndex })); } catch (e) {}
+}
+
+function loadProgress() {
+  try {
+    const data = localStorage.getItem('titanen_progress');
+    if (data) {
+      const parsed = JSON.parse(data);
+      if (typeof parsed.worldIndex === 'number' && parsed.worldIndex >= 0 && parsed.worldIndex < WORLDS.length) {
+        game.worldIndex = parsed.worldIndex;
+      }
+    }
+  } catch (e) {}
+}
+
+window.addEventListener('load', () => {
+  init();
+  document.getElementById('ovTitle').textContent = '⚔️ Angriff der Titanen';
+  document.getElementById('ovText').textContent = 'Verteidige die Mauer! Tippe unten auf eine Karte und dann auf ein Feld.';
+  document.getElementById('ovBtn').textContent = 'Spiel starten';
+  document.getElementById('ovBtn').onclick = () => {
+    document.getElementById('overlay').classList.add('hidden');
+    startWorld();
+  };
+});
+
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 200));
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', resizeCanvas);
+}
+
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => {
+  const now = Date.now();
+  if (now - lastTouchEnd <= 300) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
+
+document.addEventListener('touchmove', (e) => {
+  if (e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+</script>
+</body>
+</html>

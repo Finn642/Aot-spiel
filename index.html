@@ -199,7 +199,6 @@ function loadImageAutoTransparent(name, src) {
     const dw = w * r2, dh = h * r2;
     o2.drawImage(off, (FINAL - dw) / 2, (FINAL - dh) / 2, dw, dh);
 
-    // Weiße Silhouette für Treffer-Blitz
     const white = document.createElement('canvas');
     white.width = FINAL; white.height = FINAL;
     const wctx = white.getContext('2d');
@@ -367,11 +366,16 @@ function update(dt) {
 
 function updateWaves(dt) {
   const world = WORLDS[game.worldIndex];
+
   if (!game.waveActive) {
     game.spawnTimer += dt;
-    if (game.spawnTimer >= 2.0 && game.wave < world.waves) startWave();
+    // Behoben: <= statt <, damit auch die letzte Welle (5/5) startet
+    if (game.spawnTimer >= 2.0 && game.wave <= world.waves) {
+      startWave();
+    }
     return;
   }
+
   if (game.spawnQueue.length > 0) {
     game.spawnTimer += dt;
     if (game.spawnTimer >= 0.8) {
@@ -379,6 +383,7 @@ function updateWaves(dt) {
       spawnTitan(game.spawnQueue.shift());
     }
   }
+
   if (game.spawnQueue.length === 0 && !game.bossSpawned && game.wave === world.waves) {
     game.spawnTimer += dt;
     if (game.spawnTimer >= 1.5) {
@@ -389,10 +394,14 @@ function updateWaves(dt) {
       game.screenShake = 10;
     }
   }
+
   if (game.spawnQueue.length === 0 && game.titans.length === 0) {
-    if (game.wave >= world.waves && game.bossSpawned) winWorld();
-    else if (game.wave < world.waves) {
-      game.wave++; game.waveActive = false; game.spawnTimer = 0;
+    if (game.wave >= world.waves && game.bossSpawned) {
+      winWorld();
+    } else if (game.wave < world.waves) {
+      game.wave++;
+      game.waveActive = false;
+      game.spawnTimer = 0;
       playSound('wave');
     }
   }
@@ -547,11 +556,9 @@ function updateTitans(dt) {
         }
       }
     } else {
-      // Laufen + Stampf-Animation
       t.x -= t.speed * 60 * dt;
       t.walkPhase += dt * t.speed * 6;
 
-      // Staub alle halbe Schritte
       const stepIdx = Math.floor(t.walkPhase / Math.PI);
       if (stepIdx !== t.lastStepIdx) {
         t.lastStepIdx = stepIdx;
@@ -663,7 +670,6 @@ function render() {
   ctx.fillStyle = world.bg;
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-  // Schachbrett-Muster für Tiefe
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       if ((r + c) % 2 === 0) {
@@ -688,14 +694,12 @@ function render() {
     ctx.stroke();
   }
 
-  // Mauer
   ctx.fillStyle = '#8b7355';
   ctx.fillRect(0, 0, MAUER_W, CANVAS_H);
   ctx.fillStyle = '#6b5a45';
   for (let r = 0; r < ROWS; r++) {
     ctx.fillRect(0, r * CELL_H + CELL_H - 4, MAUER_W, 4);
   }
-  // Schatten rechts an der Mauer
   const wallGrad = ctx.createLinearGradient(MAUER_W - 10, 0, MAUER_W, 0);
   wallGrad.addColorStop(0, 'rgba(0,0,0,0)');
   wallGrad.addColorStop(1, 'rgba(0,0,0,0.45)');
@@ -763,9 +767,7 @@ function render() {
   ctx.restore();
 }
 
-// ============ PvZ-2.5D CHARAKTER ============
 function drawCharacter(ch) {
-  // Spawn-Pop mit Überschwingen
   let spawnScale = 1;
   if (ch.spawnAnim > 0) {
     const t = 1 - ch.spawnAnim / 0.35;
@@ -774,7 +776,6 @@ function drawCharacter(ch) {
   }
 
   const t = ch.animTime;
-  // Idle-Wippen & Atmen (deutlich sichtbar!)
   const idleBob = Math.sin(t * 3.2) * 3.5;
   const idleBreath = Math.sin(t * 3.2 + Math.PI / 2) * 0.045;
 
@@ -782,7 +783,6 @@ function drawCharacter(ch) {
   let squashY = 1 + idleBreath;
   let offsetX = 0, rot = 0;
 
-  // Angriffs-Ausfallschritt
   if (ch.attackAnim > 0) {
     const p = 1 - ch.attackAnim / ch.attackDur;
     const lunge = Math.sin(p * Math.PI);
@@ -792,7 +792,6 @@ function drawCharacter(ch) {
     rot = lunge * 0.11;
   }
 
-  // Treffer-Wackeln
   let shakeX = 0, shakeY = 0;
   if (ch.hitFlash > 0) {
     shakeX = (Math.random() - 0.5) * 9;
@@ -805,13 +804,11 @@ function drawCharacter(ch) {
   const cx = ch.x + offsetX + shakeX;
   let cy = ch.y + idleBob + shakeY;
 
-  // Oben nicht rauslaufen (nur 2px Überschwingen erlaubt)
   const minCy = h / 2 + 2;
   if (cy < minCy) cy = minCy;
 
   const footY = ch.y + baseSize / 2 - 6;
 
-  // Weicher Bodenschatten
   ctx.save();
   const shRad = 30 * spawnScale * (1 - idleBob * 0.014);
   const sg = ctx.createRadialGradient(ch.x + offsetX, footY, 2, ch.x + offsetX, footY, shRad);
@@ -824,7 +821,6 @@ function drawCharacter(ch) {
   ctx.fill();
   ctx.restore();
 
-  // Spawn-Ring
   if (ch.spawnAnim > 0) {
     const p = 1 - ch.spawnAnim / 0.35;
     const ringRad = 18 + p * 34;
@@ -838,7 +834,6 @@ function drawCharacter(ch) {
     ctx.restore();
   }
 
-  // Buff-Aura
   if (ch.buff > 0) {
     const pulse = 0.6 + Math.sin(t * 8) * 0.25;
     const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, baseSize * 0.8);
@@ -871,13 +866,12 @@ function drawCharacter(ch) {
     ctx.fillText(ch.emoji, cx, cy - 4);
   }
 
-  // HP-Bar mit weichem Gleiten
   ch.hpDisplay += (ch.hp - ch.hpDisplay) * 0.15;
   const hpPct = Math.max(0, ch.hpDisplay / ch.maxHp);
   const barW = 48;
   const barX = cx - barW / 2;
   let barY = cy - h / 2 - 14;
-  if (barY < 6) barY = 6; // <-- FIX für oberste Reihe
+  if (barY < 6) barY = 6;
   ctx.fillStyle = 'rgba(0,0,0,0.8)';
   ctx.fillRect(barX - 1, barY - 1, barW + 2, 6);
   ctx.fillStyle = hpPct > 0.5 ? '#4caf50' : hpPct > 0.25 ? '#ff9800' : '#f44336';
@@ -886,7 +880,6 @@ function drawCharacter(ch) {
   ctx.fillRect(barX, barY, barW * hpPct, 1.5);
 }
 
-// ============ PvZ-2.5D TITAN ============
 function drawTitan(t) {
   let spawnScale = 1;
   if (t.spawnAnim > 0) {
@@ -895,7 +888,6 @@ function drawTitan(t) {
     else spawnScale = 1.2 - ((p - 0.6) / 0.4) * 0.2;
   }
 
-  // Stampf-Gang (deutlich sichtbar!)
   const step = Math.sin(t.walkPhase);
   const isWalking = t.attackAnim <= 0;
   const hop = isWalking ? Math.abs(step) * (t.size * 9) : 0;
@@ -904,7 +896,6 @@ function drawTitan(t) {
   let squashX = 1 + (step * 0.055);
   let squashY = 1 - (step * 0.055);
 
-  // Angriffs-Ausfall
   let offsetX = 0, rot = swayRot;
   if (t.attackAnim > 0) {
     const p = 1 - t.attackAnim / t.attackDur;
@@ -915,7 +906,6 @@ function drawTitan(t) {
     squashY *= 1 - s * 0.12;
   }
 
-  // Treffer-Wackeln
   let shakeX = 0, shakeY = 0;
   if (t.hitFlash > 0) {
     shakeX = (Math.random() - 0.5) * 10;
@@ -933,7 +923,6 @@ function drawTitan(t) {
 
   const footY = t.y + baseSize / 2 - 8;
 
-  // Bodenschatten (schrumpft beim Hüpfen)
   ctx.save();
   const shRad = 32 * t.size * spawnScale * (1 - hop * 0.013);
   const sg = ctx.createRadialGradient(t.x + offsetX, footY, 3, t.x + offsetX, footY, shRad);
@@ -946,7 +935,6 @@ function drawTitan(t) {
   ctx.fill();
   ctx.restore();
 
-  // Boss-Glow
   if (t.isBoss) {
     const pulse = 0.55 + Math.sin(t.animTime * 4.5) * 0.25;
     const grad = ctx.createRadialGradient(cx, cy, 6, cx, cy, baseSize * 0.85);
@@ -990,13 +978,12 @@ function drawTitan(t) {
     ctx.fillText(t.emoji, cx, cy);
   }
 
-  // HP-Bar mit Gleiten
   t.hpDisplay += (t.hp - t.hpDisplay) * 0.15;
   const hpPct = Math.max(0, t.hpDisplay / t.maxHp);
   const barW = Math.max(50, baseSize * 0.85);
   const barX = cx - barW / 2;
   let barY = cy - h / 2 - 14;
-  if (barY < 6) barY = 6; // <-- FIX für oberste Reihe
+  if (barY < 6) barY = 6;
   ctx.fillStyle = 'rgba(0,0,0,0.8)';
   ctx.fillRect(barX - 1, barY - 1, barW + 2, 6);
   ctx.fillStyle = t.isBoss ? '#ffd700' : (hpPct > 0.5 ? '#4caf50' : hpPct > 0.25 ? '#ff9800' : '#f44336');

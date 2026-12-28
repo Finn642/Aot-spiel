@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Angriff der Titanen – Verteidigung der Mauer</title>
+<title>Angriff der Titanen – Testmodus</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -27,7 +27,7 @@
     padding: 3px 8px; background: #2a2a2a;
     border-bottom: 2px solid #444;
     flex-shrink: 0; font-size: 12px; height: 32px;
-    gap: 6px;
+    gap: 4px;
   }
   #gasDisplay {
     display: flex; align-items: center; gap: 5px;
@@ -36,12 +36,13 @@
   }
   #waveInfo { color: #ffb347; font-weight: bold; white-space: nowrap; }
   #worldInfo { color: #aaa; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #menuBtn {
+  #menuBtn, #skipBtn {
     background: #3a3a3a; color: #eee; border: 1px solid #555;
-    border-radius: 6px; padding: 3px 8px; font-size: 12px;
+    border-radius: 6px; padding: 3px 7px; font-size: 11px;
     font-weight: bold; cursor: pointer; white-space: nowrap;
   }
-  #menuBtn:active { background: #555; }
+  #skipBtn { background: #5a3a1a; border-color: #b06a1a; color: #ffd28a; }
+  #menuBtn:active, #skipBtn:active { filter: brightness(1.3); }
   #canvasWrap {
     flex: 1 1 auto; position: relative; overflow: hidden;
     display: flex; align-items: center; justify-content: center;
@@ -81,7 +82,7 @@
   #overlay.hidden { display: none; }
   #ovStandard, #ovWorlds {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    width: 100%; max-width: 440px;
+    width: 100%; max-width: 460px;
   }
   #overlay h1 { color: #ffb347; margin: 0 0 8px; font-size: 21px; }
   #overlay p { color: #ccc; margin: 4px 0; font-size: 13px; max-width: 400px; }
@@ -120,13 +121,16 @@
   }
   .world-card:active { transform: scale(0.96); }
   .world-card.unlocked { border-color: #7ec8ff; background: #2a3d4f; }
-  .world-card.locked { opacity: 0.45; border-color: #444; cursor: not-allowed; }
   .world-num { color: #ffb347; font-weight: bold; font-size: 11px; }
   .world-name { font-weight: bold; font-size: 11px; color: #fff; line-height: 1.1; margin: 2px 0; }
   .world-waves { color: #aaa; font-size: 9px; }
   .world-boss { color: #ff6b6b; font-size: 9px; margin-top: 1px; line-height: 1.1; }
   .world-status { margin-top: 4px; font-weight: bold; font-size: 10px; color: #7ec8ff; }
-  .world-card.locked .world-status { color: #888; }
+  .debug-banner {
+    background: #5a3a1a; border: 1px solid #b06a1a; color: #ffd28a;
+    border-radius: 6px; padding: 4px 10px; font-size: 11px;
+    margin-top: 6px; font-weight: bold;
+  }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -136,6 +140,7 @@
     <div id="gasDisplay">⚡ <span id="gasVal">50</span></div>
     <div id="waveInfo">Welle 1</div>
     <div id="worldInfo">Mauer Maria</div>
+    <button id="skipBtn">⏩ Welle</button>
     <button id="menuBtn">🌍 Welten</button>
   </div>
   <div id="canvasWrap">
@@ -149,8 +154,9 @@
         </div>
       </div>
       <div id="ovWorlds" class="hidden">
-        <h1>🌍 Weltauswahl</h1>
-        <p>Wähle eine Welt zum Verteidigen</p>
+        <h1>🌍 Weltauswahl (Testmodus)</h1>
+        <p>Alle Welten sind freigeschaltet</p>
+        <div class="debug-banner">🔧 Debug: Alle Welten & Wellen frei</div>
         <div id="worldGrid" class="world-grid"></div>
       </div>
     </div>
@@ -165,6 +171,9 @@ const ROWS = 5, COLS = 9, CELL_W = 80, CELL_H = 80, MAUER_W = 70;
 const CANVAS_W = MAUER_W + COLS * CELL_W;
 const CANVAS_H = ROWS * CELL_H;
 const GAS_START = 50, GAS_REGEN = 25, GAS_TICK = 0.1;
+
+// ============ TESTMODUS (später auf false setzen) ============
+const DEBUG_ALL_UNLOCKED = true;
 
 const CHARACTERS = [
   { id: 'sara',  name: 'Sara Bluse',  emoji: '🏹', cost: 50,  hp: 80,  dmg: 12, range: 7,  atkSpeed: 1.2, type: 'shooter',  color: '#c9a227', anim: 'bow' },
@@ -182,7 +191,6 @@ const TITANS = {
   t15: { id:'t15', name:'15m Titan', emoji:'👾', hp: 260, speed: 0.18, dmg: 28, size: 1.1, color:'#5d4037' },
 };
 
-// ============ 9 BOSSE (nach deiner Reihenfolge, mit steigender Stärke) ============
 const BOSSES = {
   koloss:       { id:'koloss',       name:'Koloss-Titan',          emoji:'🔥', hp: 600,  speed: 0.11, dmg: 45,  size: 1.4, color:'#e74c3c' },
   ruestung:     { id:'ruestung',     name:'Rüstungs-Titan',        emoji:'🛡️', hp: 800,  speed: 0.08, dmg: 55,  size: 1.5, color:'#7f8c8d' },
@@ -195,7 +203,6 @@ const BOSSES = {
   ur:           { id:'ur',           name:'Ur-Titan',              emoji:'🌟', hp: 2200, speed: 0.13, dmg: 100, size: 1.9, color:'#f39c12' },
 };
 
-// ============ 9 WELTEN MIT DEINER BOSS-REIHENFOLGE ============
 const WORLDS = [
   { name:'Mauer Maria',      bg:'#1e2a1e', waves: 5,  enemies:['t5','t10'],        boss:'koloss' },
   { name:'Mauer Rose',       bg:'#2a1e1e', waves: 6,  enemies:['t5','t10','t15'],  boss:'ruestung' },
@@ -300,6 +307,9 @@ function init() {
   document.getElementById('menuBtn').addEventListener('click', () => {
     showWorldSelect();
   });
+  document.getElementById('skipBtn').addEventListener('click', () => {
+    skipWave();
+  });
 }
 
 function resizeCanvas() {
@@ -400,6 +410,29 @@ function onCanvasClick(e) {
   game.selectedChar = null;
   playSound('place');
   updateUI();
+}
+
+// ============ TEST: WELLE ÜBERSPRINGEN ============
+function skipWave() {
+  if (!game.running) return;
+  const world = WORLDS[game.worldIndex];
+
+  // Bestehende Titanen & Queue leeren
+  game.titans = [];
+  game.projectiles = [];
+  game.spawnQueue = [];
+  game.waveActive = false;
+  game.bossSpawned = false;
+  game.spawnTimer = 0;
+
+  if (game.wave < world.waves) {
+    game.wave++;
+  } else {
+    // Wenn schon in letzter Welle: springe zurück auf 1
+    game.wave = 1;
+  }
+  updateUI();
+  playSound('wave');
 }
 
 // ============ LOOP ============
@@ -1143,7 +1176,7 @@ function showWorldSelect() {
   grid.innerHTML = '';
 
   WORLDS.forEach((w, i) => {
-    const unlocked = i <= game.maxUnlocked;
+    const unlocked = DEBUG_ALL_UNLOCKED || i <= game.maxUnlocked;
     const boss = BOSSES[w.boss];
     const card = document.createElement('div');
     card.className = 'world-card ' + (unlocked ? 'unlocked' : 'locked');

@@ -74,7 +74,7 @@
   .card .name { margin-top: 1px; font-weight: bold; color: #eee; }
   .card .cost { color: #7ec8ff; font-weight: bold; font-size: 10px; }
 
-  /* ============ VOLLBILDSCHIRM-OVERLAYS (Menüs) ============ */
+  /* ============ VOLLBILDSCHIRM-OVERLAYS ============ */
   #overlay {
     position: fixed; inset: 0; z-index: 50;
     background: rgba(0,0,0,0.92);
@@ -87,18 +87,21 @@
   .menu-screen {
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
-    width: 100%; max-width: 520px;
+    width: 100%; max-width: 480px;
     position: relative; z-index: 2;
   }
   .hidden { display: none !important; }
 
-  /* ============ TITELBILDSCHIRM ============ */
+  /* ============ TITELBILDSCHIRM (VOLLBILD!) ============ */
   #ovTitleScreen {
     position: fixed; inset: 0;
+    width: 100vw; height: 100dvh;
+    max-width: none;
     display: flex; flex-direction: column;
-    align-items: center; justify-content: space-between;
+    align-items: center; justify-content: center;
     padding: 24px 16px 32px;
     overflow: hidden;
+    z-index: 2;
   }
   #titleBgImg {
     position: absolute; inset: 0;
@@ -108,28 +111,31 @@
   }
   #titleFallbackBg {
     position: absolute; inset: 0; z-index: 0;
-    background: linear-gradient(90deg, #1e3a1e 0%, #263826 42%, #1a1a1a 50%, #4a1c1c 60%, #2a1212 100%);
-    display: flex; align-items: flex-end; justify-content: space-between;
+    background: linear-gradient(90deg, #1e3a1e 0%, #263826 42%, #1a1a1a 50%, #4a1c1c 58%, #2a1212 100%);
+    display: flex; align-items: center; justify-content: space-between;
     padding: 16px; overflow: hidden;
+    pointer-events: none;
   }
   #titleFallbackBg.hidden { display: none; }
   .fb-side {
-    display: flex; flex-wrap: wrap; gap: 6px;
-    max-width: 42%; align-items: flex-end;
+    display: flex; flex-wrap: wrap; gap: 8px;
+    width: 32%; max-width: 32%;
+    align-items: center; align-content: center;
   }
+  .fb-side.left { justify-content: flex-start; }
   .fb-side.right { justify-content: flex-end; }
   .fb-sprite {
-    width: 56px; height: 56px; object-fit: contain;
+    width: 60px; height: 60px; object-fit: contain;
     filter: drop-shadow(0 4px 4px rgba(0,0,0,0.6));
   }
   .fb-emoji {
-    font-size: 40px; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.6));
+    font-size: 42px; line-height: 1;
+    filter: drop-shadow(0 4px 4px rgba(0,0,0,0.6));
   }
   #titleCenter {
     position: relative; z-index: 2;
     width: 100%; max-width: 460px;
-    margin: auto 0;
-    background: rgba(15, 15, 15, 0.72);
+    background: rgba(15, 15, 15, 0.78);
     border: 2px solid rgba(255, 255, 255, 0.18);
     border-radius: 18px;
     padding: 20px 18px;
@@ -172,7 +178,7 @@
   }
   .menu-btn.sec:active { box-shadow: 0 1px 0 #222; }
 
-  /* ============ EINSTELLUNGEN ============ */
+  /* ============ EINSTELLUNGEN / WELTEN / STANDARD ============ */
   #ovSettings, #ovWorlds, #ovStandard {
     background: rgba(15, 15, 15, 0.94);
     border: 2px solid #555;
@@ -257,7 +263,7 @@
 <!-- Vollbild-Menü-Overlay -->
 <div id="overlay">
   <!-- 1. TITELBILDSCHIRM -->
-  <div id="ovTitleScreen" class="menu-screen">
+  <div id="ovTitleScreen">
     <img id="titleBgImg" src="menu_bg.png" alt="" style="display:none;">
     <div id="titleFallbackBg"></div>
 
@@ -267,7 +273,6 @@
       <button class="menu-btn" id="btnPlay">▶ Spielen</button>
       <button class="menu-btn sec" id="btnSettings">⚙️ Einstellungen</button>
     </div>
-    <div style="height:10px;"></div>
   </div>
 
   <!-- 2. EINSTELLUNGEN -->
@@ -366,7 +371,6 @@ let game = {
   time: 0, screenShake: 0, lastTime: 0,
   images: {}, whiteImages: {},
   maxUnlocked: 0,
-  // Audio
   audioCtx: null,
   musicGain: null,
   sfxGain: null,
@@ -428,8 +432,6 @@ function loadImageAutoTransparent(name, src) {
 
     game.images[name] = off2;
     game.whiteImages[name] = white;
-
-    // Falls Titelbild geladen: auch für Fallback-Sprites nutzen
     updateTitleFallback();
   };
   img.onerror = () => {};
@@ -445,7 +447,6 @@ function preloadImages() {
   Object.keys(BOSSES).forEach(id => loadImageAutoTransparent(id, 'boss_' + id + '.png'));
 }
 
-// Titelbild + Fallback
 function initTitleBackground() {
   const img = document.getElementById('titleBgImg');
   img.onload = () => {
@@ -463,13 +464,19 @@ function initTitleBackground() {
   }
 }
 
+function createSide(parent, cls) {
+  const d = document.createElement('div');
+  d.className = 'fb-side ' + cls;
+  parent.appendChild(d);
+  return d;
+}
+
 function updateTitleFallback() {
   const fb = document.getElementById('titleFallbackBg');
   if (!fb || fb.classList.contains('hidden')) return;
-  const left = fb.querySelector('.fb-left') || createSide(fb, 'left');
-  const right = fb.querySelector('.fb-right') || createSide(fb, 'right');
+  const left = fb.querySelector('.fb-side.left') || createSide(fb, 'left');
+  const right = fb.querySelector('.fb-side.right') || createSide(fb, 'right');
 
-  // Linke Seite: Charaktere
   left.innerHTML = '';
   CHARACTERS.forEach(ch => {
     if (game.images[ch.id]) {
@@ -486,7 +493,6 @@ function updateTitleFallback() {
     }
   });
 
-  // Rechte Seite: Titanen + Bosse
   right.innerHTML = '';
   const titanList = [
     { id:'t5', emoji:'👹' },
@@ -512,24 +518,15 @@ function updateTitleFallback() {
   });
 }
 
-function createSide(parent, cls) {
-  const d = document.createElement('div');
-  d.className = 'fb-side ' + cls;
-  parent.appendChild(d);
-  return d;
-}
-
-// ============ AUDIO (Musik + SFX mit Lautstärkereglern) ============
+// ============ AUDIO ============
 function initAudio() {
   if (!game.audioCtx) {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       game.audioCtx = new AC();
-
       game.musicGain = game.audioCtx.createGain();
       game.musicGain.gain.value = game.musicVolume;
       game.musicGain.connect(game.audioCtx.destination);
-
       game.sfxGain = game.audioCtx.createGain();
       game.sfxGain.gain.value = game.sfxVolume;
       game.sfxGain.connect(game.audioCtx.destination);
@@ -546,8 +543,7 @@ function initAudio() {
   }
 }
 
-// Düsterer AoT-inspirierter Musik-Loop (D-Moll)
-const MUSIC_BASS = [73.42, 73.42, 87.31, 65.41]; // D2, D2, F2, C2
+const MUSIC_BASS = [73.42, 73.42, 87.31, 65.41];
 const MUSIC_MELODY = [293.66, 349.23, 440.00, 392.00, 349.23, 293.66, 329.63, 261.63];
 
 function startMusicLoop() {
@@ -559,13 +555,10 @@ function startMusicLoop() {
     const step = game.musicStep++;
     const now = game.audioCtx.currentTime;
 
-    // Bass alle 4 Schritte
     if (step % 4 === 0) {
       const bassFreq = MUSIC_BASS[(step / 4) % MUSIC_BASS.length];
       playMusicNote(bassFreq, 0.65, 'triangle', 0.35, now);
     }
-
-    // Melodie / Arpeggio
     const melFreq = MUSIC_MELODY[step % MUSIC_MELODY.length];
     if (step % 2 === 0) {
       playMusicNote(melFreq, 0.28, 'sine', 0.14, now);
@@ -640,7 +633,6 @@ function init() {
   updateUI();
   requestAnimationFrame(loop);
 
-  // Menü-Buttons
   document.getElementById('btnPlay').addEventListener('click', () => {
     initAudio();
     showWorldSelect();
@@ -657,7 +649,6 @@ function init() {
     showTitleScreen();
   });
 
-  // Slider
   const musicSlider = document.getElementById('musicSlider');
   const sfxSlider = document.getElementById('sfxSlider');
   const musicValLabel = document.getElementById('musicValLabel');
@@ -1460,7 +1451,6 @@ function showSettings() {
   hideAllMenus();
   document.getElementById('ovSettings').classList.remove('hidden');
   document.getElementById('overlay').classList.remove('hidden');
-  // Slider-Werte aktualisieren
   const m = Math.round(game.musicVolume * 100);
   const s = Math.round(game.sfxVolume * 100);
   document.getElementById('musicSlider').value = m;

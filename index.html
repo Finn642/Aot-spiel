@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Angriff der Titanen – Testmodus</title>
+<title>Angriff der Titanen</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; padding: 0;
     width: 100%; height: 100dvh;
-    background: #1a1a1a; color: #eee;
+    background: #121212; color: #eee;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     overflow: hidden;
     touch-action: manipulation;
@@ -73,32 +73,136 @@
   .card .emoji { font-size: 20px; line-height: 1; }
   .card .name { margin-top: 1px; font-weight: bold; color: #eee; }
   .card .cost { color: #7ec8ff; font-weight: bold; font-size: 10px; }
+
+  /* ============ VOLLBILDSCHIRM-OVERLAYS (Menüs) ============ */
   #overlay {
-    position: absolute; inset: 0; background: rgba(0,0,0,0.88);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; padding: 14px; z-index: 10;
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(0,0,0,0.92);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 16px;
     overflow-y: auto;
   }
   #overlay.hidden { display: none; }
-  #ovStandard, #ovWorlds {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    width: 100%; max-width: 460px;
+  .menu-screen {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    width: 100%; max-width: 520px;
+    position: relative; z-index: 2;
   }
-  #overlay h1 { color: #ffb347; margin: 0 0 8px; font-size: 21px; }
+  .hidden { display: none !important; }
+
+  /* ============ TITELBILDSCHIRM ============ */
+  #ovTitleScreen {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between;
+    padding: 24px 16px 32px;
+    overflow: hidden;
+  }
+  #titleBgImg {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    z-index: 0;
+  }
+  #titleFallbackBg {
+    position: absolute; inset: 0; z-index: 0;
+    background: linear-gradient(90deg, #1e3a1e 0%, #263826 42%, #1a1a1a 50%, #4a1c1c 60%, #2a1212 100%);
+    display: flex; align-items: flex-end; justify-content: space-between;
+    padding: 16px; overflow: hidden;
+  }
+  #titleFallbackBg.hidden { display: none; }
+  .fb-side {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    max-width: 42%; align-items: flex-end;
+  }
+  .fb-side.right { justify-content: flex-end; }
+  .fb-sprite {
+    width: 56px; height: 56px; object-fit: contain;
+    filter: drop-shadow(0 4px 4px rgba(0,0,0,0.6));
+  }
+  .fb-emoji {
+    font-size: 40px; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.6));
+  }
+  #titleCenter {
+    position: relative; z-index: 2;
+    width: 100%; max-width: 460px;
+    margin: auto 0;
+    background: rgba(15, 15, 15, 0.72);
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    border-radius: 18px;
+    padding: 20px 18px;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+  }
+  #titleLogo {
+    font-size: 32px; font-weight: 900;
+    color: #ffb347;
+    text-shadow: 0 3px 0 #6b3a00, 0 6px 14px rgba(0,0,0,0.8);
+    letter-spacing: 1px;
+    line-height: 1.05;
+    margin-bottom: 4px;
+  }
+  #titleSub {
+    color: #ccc; font-size: 13px; margin-bottom: 18px;
+    font-weight: 600;
+  }
+  .menu-btn {
+    display: block; width: 100%;
+    padding: 15px 20px; margin: 8px 0;
+    background: linear-gradient(180deg, #8ad4ff 0%, #4ea5e0 100%);
+    color: #0d1b24; border: 2px solid #b8e6ff;
+    border-radius: 14px;
+    font-size: 18px; font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #245c80, 0 6px 12px rgba(0,0,0,0.5);
+    transition: transform 0.08s, box-shadow 0.08s;
+  }
+  .menu-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #245c80;
+  }
+  .menu-btn.sec {
+    background: linear-gradient(180deg, #5a5a5a 0%, #3d3d3d 100%);
+    color: #eee; border-color: #777;
+    box-shadow: 0 4px 0 #222, 0 6px 12px rgba(0,0,0,0.5);
+    font-size: 16px;
+  }
+  .menu-btn.sec:active { box-shadow: 0 1px 0 #222; }
+
+  /* ============ EINSTELLUNGEN ============ */
+  #ovSettings, #ovWorlds, #ovStandard {
+    background: rgba(15, 15, 15, 0.94);
+    border: 2px solid #555;
+    border-radius: 16px;
+    padding: 18px 16px;
+    width: 100%; max-width: 480px;
+    margin: auto;
+  }
+  .setting-row {
+    display: flex; flex-direction: column;
+    align-items: flex-start;
+    margin: 14px 0;
+    text-align: left;
+    width: 100%;
+  }
+  .setting-row label {
+    font-size: 14px; font-weight: bold; color: #eee;
+    margin-bottom: 6px;
+    display: flex; justify-content: space-between; width: 100%;
+  }
+  .setting-row input[type="range"] {
+    width: 100%; height: 28px;
+    accent-color: #7ec8ff;
+    cursor: pointer;
+  }
+  #overlay h1 { color: #ffb347; margin: 0 0 8px; font-size: 22px; }
   #overlay p { color: #ccc; margin: 4px 0; font-size: 13px; max-width: 400px; }
   #ovButtons {
     display: flex; flex-direction: column; gap: 8px;
     align-items: center; margin-top: 14px; width: 100%;
-  }
-  #overlay button {
-    padding: 11px 24px; min-width: 180px;
-    background: #7ec8ff; color: #111; border: none;
-    border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer;
-  }
-  #overlay button:active { transform: scale(0.96); }
-  #overlay button.secondary {
-    background: #444; color: #eee; font-size: 13px; padding: 8px 18px;
-    border: 1px solid #666;
   }
   .world-grid {
     display: grid;
@@ -121,17 +225,18 @@
   }
   .world-card:active { transform: scale(0.96); }
   .world-card.unlocked { border-color: #7ec8ff; background: #2a3d4f; }
+  .world-card.locked { opacity: 0.45; border-color: #444; cursor: not-allowed; }
   .world-num { color: #ffb347; font-weight: bold; font-size: 11px; }
   .world-name { font-weight: bold; font-size: 11px; color: #fff; line-height: 1.1; margin: 2px 0; }
   .world-waves { color: #aaa; font-size: 9px; }
   .world-boss { color: #ff6b6b; font-size: 9px; margin-top: 1px; line-height: 1.1; }
   .world-status { margin-top: 4px; font-weight: bold; font-size: 10px; color: #7ec8ff; }
+  .world-card.locked .world-status { color: #888; }
   .debug-banner {
     background: #5a3a1a; border: 1px solid #b06a1a; color: #ffd28a;
     border-radius: 6px; padding: 4px 10px; font-size: 11px;
-    margin-top: 6px; font-weight: bold;
+    margin: 6px 0; font-weight: bold;
   }
-  .hidden { display: none !important; }
 </style>
 </head>
 <body>
@@ -145,23 +250,60 @@
   </div>
   <div id="canvasWrap">
     <canvas id="canvas"></canvas>
-    <div id="overlay">
-      <div id="ovStandard">
-        <h1 id="ovTitle">Angriff der Titanen</h1>
-        <p id="ovText">Verteidige die Mauer!</p>
-        <div id="ovButtons">
-          <button id="ovBtn">Spiel starten</button>
-        </div>
-      </div>
-      <div id="ovWorlds" class="hidden">
-        <h1>🌍 Weltauswahl (Testmodus)</h1>
-        <p>Alle Welten sind freigeschaltet</p>
-        <div class="debug-banner">🔧 Debug: Alle Welten & Wellen frei</div>
-        <div id="worldGrid" class="world-grid"></div>
-      </div>
-    </div>
   </div>
   <div id="bottomBar"></div>
+</div>
+
+<!-- Vollbild-Menü-Overlay -->
+<div id="overlay">
+  <!-- 1. TITELBILDSCHIRM -->
+  <div id="ovTitleScreen" class="menu-screen">
+    <img id="titleBgImg" src="menu_bg.png" alt="" style="display:none;">
+    <div id="titleFallbackBg"></div>
+
+    <div id="titleCenter">
+      <div id="titleLogo">ANGRIFF DER TITANEN</div>
+      <div id="titleSub">Verteidigung der Mauer</div>
+      <button class="menu-btn" id="btnPlay">▶ Spielen</button>
+      <button class="menu-btn sec" id="btnSettings">⚙️ Einstellungen</button>
+    </div>
+    <div style="height:10px;"></div>
+  </div>
+
+  <!-- 2. EINSTELLUNGEN -->
+  <div id="ovSettings" class="menu-screen hidden">
+    <h1>⚙️ Einstellungen</h1>
+    <p>Lautstärke anpassen</p>
+    <div class="setting-row">
+      <label><span>🎵 Musik</span><span id="musicValLabel">50%</span></label>
+      <input type="range" id="musicSlider" min="0" max="100" value="50">
+    </div>
+    <div class="setting-row">
+      <label><span>🔊 Soundeffekte</span><span id="sfxValLabel">80%</span></label>
+      <input type="range" id="sfxSlider" min="0" max="100" value="80">
+    </div>
+    <div id="ovButtons">
+      <button class="menu-btn sec" id="btnSettingsBack">⬅ Zurück</button>
+    </div>
+  </div>
+
+  <!-- 3. WELTAUSWAHL -->
+  <div id="ovWorlds" class="menu-screen hidden">
+    <h1>🌍 Weltauswahl</h1>
+    <p>Wähle eine Welt zum Verteidigen</p>
+    <div class="debug-banner">🔧 Testmodus: Alle Welten & Wellen frei</div>
+    <div id="worldGrid" class="world-grid"></div>
+    <div id="ovButtons">
+      <button class="menu-btn sec" id="btnWorldsBack">🏠 Hauptmenü</button>
+    </div>
+  </div>
+
+  <!-- 4. SIEG / NIEDERLAGE -->
+  <div id="ovStandard" class="menu-screen hidden">
+    <h1 id="ovTitle">Angriff der Titanen</h1>
+    <p id="ovText">Verteidige die Mauer!</p>
+    <div id="ovButtons"></div>
+  </div>
 </div>
 
 <script>
@@ -172,7 +314,7 @@ const CANVAS_W = MAUER_W + COLS * CELL_W;
 const CANVAS_H = ROWS * CELL_H;
 const GAS_START = 50, GAS_REGEN = 25, GAS_TICK = 0.1;
 
-// ============ TESTMODUS (später auf false setzen) ============
+// Testmodus: true = alle Welten frei. Später auf false stellen!
 const DEBUG_ALL_UNLOCKED = true;
 
 const CHARACTERS = [
@@ -221,9 +363,18 @@ let game = {
   gas: GAS_START, gasTimer: 0,
   grid: [], titans: [], projectiles: [], particles: [],
   selectedChar: null, spawnQueue: [], spawnTimer: 0, bossSpawned: false,
-  time: 0, screenShake: 0, lastTime: 0, audioCtx: null,
+  time: 0, screenShake: 0, lastTime: 0,
   images: {}, whiteImages: {},
   maxUnlocked: 0,
+  // Audio
+  audioCtx: null,
+  musicGain: null,
+  sfxGain: null,
+  musicVolume: 0.5,
+  sfxVolume: 0.8,
+  musicTimer: null,
+  musicStep: 0,
+  musicStarted: false,
 };
 
 // ============ BILD-LADER ============
@@ -277,6 +428,9 @@ function loadImageAutoTransparent(name, src) {
 
     game.images[name] = off2;
     game.whiteImages[name] = white;
+
+    // Falls Titelbild geladen: auch für Fallback-Sprites nutzen
+    updateTitleFallback();
   };
   img.onerror = () => {};
   img.src = src;
@@ -291,6 +445,186 @@ function preloadImages() {
   Object.keys(BOSSES).forEach(id => loadImageAutoTransparent(id, 'boss_' + id + '.png'));
 }
 
+// Titelbild + Fallback
+function initTitleBackground() {
+  const img = document.getElementById('titleBgImg');
+  img.onload = () => {
+    img.style.display = 'block';
+    document.getElementById('titleFallbackBg').classList.add('hidden');
+  };
+  img.onerror = () => {
+    img.style.display = 'none';
+    document.getElementById('titleFallbackBg').classList.remove('hidden');
+    updateTitleFallback();
+  };
+  if (img.complete && img.naturalWidth > 0) {
+    img.style.display = 'block';
+    document.getElementById('titleFallbackBg').classList.add('hidden');
+  }
+}
+
+function updateTitleFallback() {
+  const fb = document.getElementById('titleFallbackBg');
+  if (!fb || fb.classList.contains('hidden')) return;
+  const left = fb.querySelector('.fb-left') || createSide(fb, 'left');
+  const right = fb.querySelector('.fb-right') || createSide(fb, 'right');
+
+  // Linke Seite: Charaktere
+  left.innerHTML = '';
+  CHARACTERS.forEach(ch => {
+    if (game.images[ch.id]) {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      c.className = 'fb-sprite';
+      c.getContext('2d').drawImage(game.images[ch.id], 0, 0, 64, 64);
+      left.appendChild(c);
+    } else {
+      const s = document.createElement('div');
+      s.className = 'fb-emoji';
+      s.textContent = ch.emoji;
+      left.appendChild(s);
+    }
+  });
+
+  // Rechte Seite: Titanen + Bosse
+  right.innerHTML = '';
+  const titanList = [
+    { id:'t5', emoji:'👹' },
+    { id:'t10', emoji:'👺' },
+    { id:'t15', emoji:'👾' },
+    { id:'koloss', emoji:'🔥' },
+    { id:'ruestung', emoji:'🛡️' },
+    { id:'ur', emoji:'🌟' },
+  ];
+  titanList.forEach(t => {
+    if (game.images[t.id]) {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      c.className = 'fb-sprite';
+      c.getContext('2d').drawImage(game.images[t.id], 0, 0, 64, 64);
+      right.appendChild(c);
+    } else {
+      const s = document.createElement('div');
+      s.className = 'fb-emoji';
+      s.textContent = t.emoji;
+      right.appendChild(s);
+    }
+  });
+}
+
+function createSide(parent, cls) {
+  const d = document.createElement('div');
+  d.className = 'fb-side ' + cls;
+  parent.appendChild(d);
+  return d;
+}
+
+// ============ AUDIO (Musik + SFX mit Lautstärkereglern) ============
+function initAudio() {
+  if (!game.audioCtx) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      game.audioCtx = new AC();
+
+      game.musicGain = game.audioCtx.createGain();
+      game.musicGain.gain.value = game.musicVolume;
+      game.musicGain.connect(game.audioCtx.destination);
+
+      game.sfxGain = game.audioCtx.createGain();
+      game.sfxGain.gain.value = game.sfxVolume;
+      game.sfxGain.connect(game.audioCtx.destination);
+    } catch (e) {
+      game.audioCtx = null;
+    }
+  }
+  if (game.audioCtx && game.audioCtx.state === 'suspended') {
+    game.audioCtx.resume();
+  }
+  if (!game.musicStarted && game.audioCtx) {
+    game.musicStarted = true;
+    startMusicLoop();
+  }
+}
+
+// Düsterer AoT-inspirierter Musik-Loop (D-Moll)
+const MUSIC_BASS = [73.42, 73.42, 87.31, 65.41]; // D2, D2, F2, C2
+const MUSIC_MELODY = [293.66, 349.23, 440.00, 392.00, 349.23, 293.66, 329.63, 261.63];
+
+function startMusicLoop() {
+  if (game.musicTimer) clearInterval(game.musicTimer);
+  game.musicTimer = setInterval(() => {
+    if (!game.audioCtx || game.audioCtx.state !== 'running') return;
+    if (game.musicVolume <= 0.001) return;
+
+    const step = game.musicStep++;
+    const now = game.audioCtx.currentTime;
+
+    // Bass alle 4 Schritte
+    if (step % 4 === 0) {
+      const bassFreq = MUSIC_BASS[(step / 4) % MUSIC_BASS.length];
+      playMusicNote(bassFreq, 0.65, 'triangle', 0.35, now);
+    }
+
+    // Melodie / Arpeggio
+    const melFreq = MUSIC_MELODY[step % MUSIC_MELODY.length];
+    if (step % 2 === 0) {
+      playMusicNote(melFreq, 0.28, 'sine', 0.14, now);
+    } else {
+      playMusicNote(melFreq * 0.5, 0.22, 'sine', 0.08, now);
+    }
+  }, 310);
+}
+
+function playMusicNote(freq, duration, type, vol, when) {
+  if (!game.audioCtx || !game.musicGain) return;
+  const osc = game.audioCtx.createOscillator();
+  const g = game.audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  g.gain.setValueAtTime(0, when);
+  g.gain.linearRampToValueAtTime(vol, when + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.001, when + duration);
+  osc.connect(g);
+  g.connect(game.musicGain);
+  osc.start(when);
+  osc.stop(when + duration + 0.05);
+}
+
+function playTone(freq, duration, type = 'sine', volume = 0.15) {
+  if (!game.audioCtx || !game.sfxGain) return;
+  if (game.sfxVolume <= 0.001) return;
+  const c = game.audioCtx;
+  const now = c.currentTime;
+  const osc = c.createOscillator();
+  const gain = c.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(volume, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  osc.connect(gain);
+  gain.connect(game.sfxGain);
+  osc.start(now);
+  osc.stop(now + duration);
+}
+
+function playSound(type) {
+  if (!game.audioCtx) return;
+  switch (type) {
+    case 'shoot':    playTone(880, 0.08, 'square', 0.08); break;
+    case 'hit':      playTone(220, 0.1, 'sawtooth', 0.1); break;
+    case 'titanHit': playTone(150, 0.15, 'sawtooth', 0.12); break;
+    case 'titanDie': playTone(110, 0.3, 'sine', 0.15); setTimeout(() => playTone(220, 0.2, 'sine', 0.1), 100); break;
+    case 'place':    playTone(660, 0.1, 'sine', 0.1); break;
+    case 'buff':     playTone(1320, 0.15, 'sine', 0.08); break;
+    case 'aoe':      playTone(440, 0.2, 'triangle', 0.1); break;
+    case 'wave':     playTone(523, 0.2, 'sine', 0.12); setTimeout(() => playTone(659, 0.2, 'sine', 0.12), 150); break;
+    case 'boss':     playTone(82, 0.5, 'sawtooth', 0.2); setTimeout(() => playTone(110, 0.5, 'sawtooth', 0.15), 250); break;
+    case 'error':    playTone(160, 0.15, 'square', 0.1); break;
+    case 'win':      playTone(523, 0.2, 'sine', 0.15); setTimeout(() => playTone(659, 0.2, 'sine', 0.15), 150); setTimeout(() => playTone(784, 0.3, 'sine', 0.15), 300); break;
+    case 'lose':     playTone(330, 0.3, 'sawtooth', 0.15); setTimeout(() => playTone(220, 0.5, 'sawtooth', 0.15), 250); break;
+  }
+}
+
 // ============ INIT ============
 function init() {
   canvas = document.getElementById('canvas');
@@ -300,9 +634,48 @@ function init() {
   buildCards();
   setupInput();
   loadProgress();
+  loadAudioSettings();
   preloadImages();
+  initTitleBackground();
   updateUI();
   requestAnimationFrame(loop);
+
+  // Menü-Buttons
+  document.getElementById('btnPlay').addEventListener('click', () => {
+    initAudio();
+    showWorldSelect();
+  });
+  document.getElementById('btnSettings').addEventListener('click', () => {
+    initAudio();
+    showSettings();
+  });
+  document.getElementById('btnSettingsBack').addEventListener('click', () => {
+    saveAudioSettings();
+    showTitleScreen();
+  });
+  document.getElementById('btnWorldsBack').addEventListener('click', () => {
+    showTitleScreen();
+  });
+
+  // Slider
+  const musicSlider = document.getElementById('musicSlider');
+  const sfxSlider = document.getElementById('sfxSlider');
+  const musicValLabel = document.getElementById('musicValLabel');
+  const sfxValLabel = document.getElementById('sfxValLabel');
+
+  musicSlider.addEventListener('input', () => {
+    initAudio();
+    game.musicVolume = parseInt(musicSlider.value, 10) / 100;
+    musicValLabel.textContent = musicSlider.value + '%';
+    if (game.musicGain) game.musicGain.gain.value = game.musicVolume;
+  });
+  sfxSlider.addEventListener('input', () => {
+    initAudio();
+    game.sfxVolume = parseInt(sfxSlider.value, 10) / 100;
+    sfxValLabel.textContent = sfxSlider.value + '%';
+    if (game.sfxGain) game.sfxGain.gain.value = game.sfxVolume;
+    playSound('place');
+  });
 
   document.getElementById('menuBtn').addEventListener('click', () => {
     showWorldSelect();
@@ -412,25 +785,17 @@ function onCanvasClick(e) {
   updateUI();
 }
 
-// ============ TEST: WELLE ÜBERSPRINGEN ============
 function skipWave() {
   if (!game.running) return;
   const world = WORLDS[game.worldIndex];
-
-  // Bestehende Titanen & Queue leeren
   game.titans = [];
   game.projectiles = [];
   game.spawnQueue = [];
   game.waveActive = false;
   game.bossSpawned = false;
   game.spawnTimer = 0;
-
-  if (game.wave < world.waves) {
-    game.wave++;
-  } else {
-    // Wenn schon in letzter Welle: springe zurück auf 1
-    game.wave = 1;
-  }
+  if (game.wave < world.waves) game.wave++;
+  else game.wave = 1;
   updateUI();
   playSound('wave');
 }
@@ -464,15 +829,11 @@ function update(dt) {
 
 function updateWaves(dt) {
   const world = WORLDS[game.worldIndex];
-
   if (!game.waveActive) {
     game.spawnTimer += dt;
-    if (game.spawnTimer >= 2.0 && game.wave <= world.waves) {
-      startWave();
-    }
+    if (game.spawnTimer >= 2.0 && game.wave <= world.waves) startWave();
     return;
   }
-
   if (game.spawnQueue.length > 0) {
     game.spawnTimer += dt;
     if (game.spawnTimer >= 0.8) {
@@ -480,7 +841,6 @@ function updateWaves(dt) {
       spawnTitan(game.spawnQueue.shift());
     }
   }
-
   if (game.spawnQueue.length === 0 && !game.bossSpawned && game.wave === world.waves) {
     game.spawnTimer += dt;
     if (game.spawnTimer >= 1.5) {
@@ -491,11 +851,9 @@ function updateWaves(dt) {
       game.screenShake = 10;
     }
   }
-
   if (game.spawnQueue.length === 0 && game.titans.length === 0) {
-    if (game.wave >= world.waves && game.bossSpawned) {
-      winWorld();
-    } else if (game.wave < world.waves) {
+    if (game.wave >= world.waves && game.bossSpawned) winWorld();
+    else if (game.wave < world.waves) {
       game.wave++;
       game.waveActive = false;
       game.spawnTimer = 0;
@@ -531,7 +889,6 @@ function spawnTitan(typeId, isBoss = false) {
     attackAnim: 0, attackDur: 0.3,
     walkPhase: Math.random() * 6,
     lastStepIdx: 0,
-    dustTimer: 0,
   });
 }
 
@@ -583,10 +940,7 @@ function performAttack(ch) {
   if (ch.type === 'shooter') {
     const target = findTargetInRow(ch.row, ch.x, ch.range * CELL_W);
     if (target) {
-      game.projectiles.push({
-        x: ch.x, y: ch.y, target, dmg, speed: 400,
-        color: ch.color, alive: true,
-      });
+      game.projectiles.push({ x: ch.x, y: ch.y, target, dmg, speed: 400, color: ch.color, alive: true });
       ch.attackAnim = 0.3; ch.attackDur = 0.3;
       playSound('shoot');
     }
@@ -655,13 +1009,11 @@ function updateTitans(dt) {
     } else {
       t.x -= t.speed * 60 * dt;
       t.walkPhase += dt * t.speed * 6;
-
       const stepIdx = Math.floor(t.walkPhase / Math.PI);
       if (stepIdx !== t.lastStepIdx) {
         t.lastStepIdx = stepIdx;
         spawnDust(t.x - 8, t.y + 28, t.size);
       }
-
       if (t.x <= MAUER_W + 10) { loseGame(); return; }
     }
   }
@@ -755,6 +1107,7 @@ function updateParticles(dt) {
 
 // ============ RENDERN ============
 function render() {
+  if (!ctx) return;
   const world = WORLDS[game.worldIndex];
   ctx.save();
   if (game.screenShake > 0) {
@@ -763,7 +1116,6 @@ function render() {
       (Math.random() - 0.5) * game.screenShake
     );
   }
-
   ctx.fillStyle = world.bg;
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
@@ -820,12 +1172,10 @@ function render() {
       drawCharacter(ch);
     }
   }
-
   for (const t of game.titans) {
     if (!t.alive) continue;
     drawTitan(t);
   }
-
   for (const p of game.projectiles) {
     if (!p.alive) continue;
     if (p.trail) {
@@ -846,7 +1196,6 @@ function render() {
     ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
     ctx.fill();
   }
-
   for (const p of game.particles) {
     ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
     ctx.fillStyle = p.color;
@@ -860,7 +1209,6 @@ function render() {
     ctx.fillStyle = 'rgba(126,200,255,0.13)';
     ctx.fillRect(MAUER_W, 0, CANVAS_W - MAUER_W, CANVAS_H);
   }
-
   ctx.restore();
 }
 
@@ -871,15 +1219,12 @@ function drawCharacter(ch) {
     if (t < 0.6) spawnScale = (t / 0.6) * 1.25;
     else spawnScale = 1.25 - ((t - 0.6) / 0.4) * 0.25;
   }
-
   const t = ch.animTime;
   const idleBob = Math.sin(t * 3.2) * 3.5;
   const idleBreath = Math.sin(t * 3.2 + Math.PI / 2) * 0.045;
 
-  let squashX = 1 - idleBreath;
-  let squashY = 1 + idleBreath;
+  let squashX = 1 - idleBreath, squashY = 1 + idleBreath;
   let offsetX = 0, rot = 0;
-
   if (ch.attackAnim > 0) {
     const p = 1 - ch.attackAnim / ch.attackDur;
     const lunge = Math.sin(p * Math.PI);
@@ -888,7 +1233,6 @@ function drawCharacter(ch) {
     squashY = 1 - lunge * 0.14;
     rot = lunge * 0.11;
   }
-
   let shakeX = 0, shakeY = 0;
   if (ch.hitFlash > 0) {
     shakeX = (Math.random() - 0.5) * 9;
@@ -900,10 +1244,8 @@ function drawCharacter(ch) {
   const h = baseSize * spawnScale * squashY;
   const cx = ch.x + offsetX + shakeX;
   let cy = ch.y + idleBob + shakeY;
-
   const minCy = h / 2 + 2;
   if (cy < minCy) cy = minCy;
-
   const footY = ch.y + baseSize / 2 - 6;
 
   ctx.save();
@@ -984,7 +1326,6 @@ function drawTitan(t) {
     if (p < 0.6) spawnScale = (p / 0.6) * 1.2;
     else spawnScale = 1.2 - ((p - 0.6) / 0.4) * 0.2;
   }
-
   const step = Math.sin(t.walkPhase);
   const isWalking = t.attackAnim <= 0;
   const hop = isWalking ? Math.abs(step) * (t.size * 9) : 0;
@@ -992,7 +1333,6 @@ function drawTitan(t) {
 
   let squashX = 1 + (step * 0.055);
   let squashY = 1 - (step * 0.055);
-
   let offsetX = 0, rot = swayRot;
   if (t.attackAnim > 0) {
     const p = 1 - t.attackAnim / t.attackDur;
@@ -1002,7 +1342,6 @@ function drawTitan(t) {
     squashX *= 1 + s * 0.18;
     squashY *= 1 - s * 0.12;
   }
-
   let shakeX = 0, shakeY = 0;
   if (t.hitFlash > 0) {
     shakeX = (Math.random() - 0.5) * 10;
@@ -1014,10 +1353,8 @@ function drawTitan(t) {
   const h = baseSize * spawnScale * squashY;
   const cx = t.x + offsetX + shakeX;
   let cy = t.y + shakeY - hop;
-
   const minCy = h / 2 + 2;
   if (cy < minCy) cy = minCy;
-
   const footY = t.y + baseSize / 2 - 8;
 
   ctx.save();
@@ -1104,51 +1441,36 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
   };
 }
 
-// ============ SOUND ============
-function getAudio() {
-  if (!game.audioCtx) {
-    try { game.audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
-    catch (e) { return null; }
-  }
-  if (game.audioCtx.state === 'suspended') game.audioCtx.resume();
-  return game.audioCtx;
+// ============ MENÜ-NAVIGATION ============
+function hideAllMenus() {
+  ['ovTitleScreen','ovSettings','ovWorlds','ovStandard'].forEach(id => {
+    document.getElementById(id).classList.add('hidden');
+  });
 }
 
-function playTone(freq, duration, type = 'sine', volume = 0.15) {
-  const c = getAudio();
-  if (!c) return;
-  const osc = c.createOscillator();
-  const gain = c.createGain();
-  osc.type = type;
-  osc.frequency.value = freq;
-  gain.gain.setValueAtTime(volume, c.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + duration);
-  osc.connect(gain);
-  gain.connect(c.destination);
-  osc.start();
-  osc.stop(c.currentTime + duration);
+function showTitleScreen() {
+  game.running = false;
+  hideAllMenus();
+  document.getElementById('ovTitleScreen').classList.remove('hidden');
+  document.getElementById('overlay').classList.remove('hidden');
+  updateTitleFallback();
 }
 
-function playSound(type) {
-  switch (type) {
-    case 'shoot':    playTone(880, 0.08, 'square', 0.08); break;
-    case 'hit':      playTone(220, 0.1, 'sawtooth', 0.1); break;
-    case 'titanHit': playTone(150, 0.15, 'sawtooth', 0.12); break;
-    case 'titanDie': playTone(110, 0.3, 'sine', 0.15); setTimeout(() => playTone(220, 0.2, 'sine', 0.1), 100); break;
-    case 'place':    playTone(660, 0.1, 'sine', 0.1); break;
-    case 'buff':     playTone(1320, 0.15, 'sine', 0.08); break;
-    case 'aoe':      playTone(440, 0.2, 'triangle', 0.1); break;
-    case 'wave':     playTone(523, 0.2, 'sine', 0.12); setTimeout(() => playTone(659, 0.2, 'sine', 0.12), 150); break;
-    case 'boss':     playTone(82, 0.5, 'sawtooth', 0.2); setTimeout(() => playTone(110, 0.5, 'sawtooth', 0.15), 250); break;
-    case 'error':    playTone(160, 0.15, 'square', 0.1); break;
-    case 'win':      playTone(523, 0.2, 'sine', 0.15); setTimeout(() => playTone(659, 0.2, 'sine', 0.15), 150); setTimeout(() => playTone(784, 0.3, 'sine', 0.15), 300); break;
-    case 'lose':     playTone(330, 0.3, 'sawtooth', 0.15); setTimeout(() => playTone(220, 0.5, 'sawtooth', 0.15), 250); break;
-  }
+function showSettings() {
+  hideAllMenus();
+  document.getElementById('ovSettings').classList.remove('hidden');
+  document.getElementById('overlay').classList.remove('hidden');
+  // Slider-Werte aktualisieren
+  const m = Math.round(game.musicVolume * 100);
+  const s = Math.round(game.sfxVolume * 100);
+  document.getElementById('musicSlider').value = m;
+  document.getElementById('sfxSlider').value = s;
+  document.getElementById('musicValLabel').textContent = m + '%';
+  document.getElementById('sfxValLabel').textContent = s + '%';
 }
 
-// ============ OVERLAY & WELTAUSWAHL ============
 function showOverlay(title, text, buttons) {
-  document.getElementById('ovWorlds').classList.add('hidden');
+  hideAllMenus();
   document.getElementById('ovStandard').classList.remove('hidden');
   document.getElementById('ovTitle').textContent = title;
   document.getElementById('ovText').textContent = text;
@@ -1156,8 +1478,8 @@ function showOverlay(title, text, buttons) {
   container.innerHTML = '';
   buttons.forEach(b => {
     const btn = document.createElement('button');
+    btn.className = 'menu-btn' + (b.secondary ? ' sec' : '');
     btn.textContent = b.text;
-    if (b.secondary) btn.classList.add('secondary');
     btn.onclick = () => {
       document.getElementById('overlay').classList.add('hidden');
       b.cb();
@@ -1169,8 +1491,9 @@ function showOverlay(title, text, buttons) {
 
 function showWorldSelect() {
   game.running = false;
-  document.getElementById('ovStandard').classList.add('hidden');
+  hideAllMenus();
   document.getElementById('ovWorlds').classList.remove('hidden');
+  document.getElementById('overlay').classList.remove('hidden');
 
   const grid = document.getElementById('worldGrid');
   grid.innerHTML = '';
@@ -1198,11 +1521,8 @@ function showWorldSelect() {
     }
     grid.appendChild(card);
   });
-
-  document.getElementById('overlay').classList.remove('hidden');
 }
 
-// ============ GEWINN/VERLUST ============
 function winWorld() {
   game.running = false;
   playSound('win');
@@ -1217,7 +1537,7 @@ function winWorld() {
   if (nextWorld >= WORLDS.length) {
     showOverlay('🏆 SIEG!', 'Du hast alle 9 Welten verteidigt!', [
       { text: '🌍 Weltauswahl', cb: showWorldSelect },
-      { text: 'Welt 1 nochmal', cb: () => { game.worldIndex = 0; startWorld(); }, secondary: true }
+      { text: '🏠 Hauptmenü', cb: showTitleScreen, secondary: true }
     ]);
   } else {
     showOverlay('🌍 Welt gewonnen!', `${world.name} verteidigt!`, [
@@ -1251,11 +1571,8 @@ function startWorld() {
 
 // ============ SPEICHERSTAND ============
 function saveProgress() {
-  try {
-    localStorage.setItem('titanen_progress_v2', JSON.stringify({ maxUnlocked: game.maxUnlocked }));
-  } catch (e) {}
+  try { localStorage.setItem('titanen_progress_v2', JSON.stringify({ maxUnlocked: game.maxUnlocked })); } catch (e) {}
 }
-
 function loadProgress() {
   try {
     const data = localStorage.getItem('titanen_progress_v2') || localStorage.getItem('titanen_progress');
@@ -1270,10 +1587,29 @@ function loadProgress() {
   } catch (e) {}
 }
 
+function saveAudioSettings() {
+  try {
+    localStorage.setItem('titanen_audio', JSON.stringify({
+      musicVolume: game.musicVolume,
+      sfxVolume: game.sfxVolume
+    }));
+  } catch (e) {}
+}
+function loadAudioSettings() {
+  try {
+    const data = localStorage.getItem('titanen_audio');
+    if (data) {
+      const parsed = JSON.parse(data);
+      if (typeof parsed.musicVolume === 'number') game.musicVolume = Math.max(0, Math.min(1, parsed.musicVolume));
+      if (typeof parsed.sfxVolume === 'number') game.sfxVolume = Math.max(0, Math.min(1, parsed.sfxVolume));
+    }
+  } catch (e) {}
+}
+
 // ============ START ============
 window.addEventListener('load', () => {
   init();
-  showWorldSelect();
+  showTitleScreen();
 });
 
 window.addEventListener('resize', resizeCanvas);

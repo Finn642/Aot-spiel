@@ -41,13 +41,13 @@
   }
   canvas { display: block; touch-action: none; border-radius: 6px; }
   #bottomBar {
-    display: flex; gap: 4px; padding: 4px 6px; background: #2a2a2a;
+    display: flex; gap: 5px; padding: 4px 6px; background: #2a2a2a;
     border-top: 2px solid #444; overflow-x: auto; overflow-y: hidden;
     flex-shrink: 0; -webkit-overflow-scrolling: touch;
-    height: 84px; align-items: center;
+    height: 92px; align-items: center;
   }
   .card {
-    flex: 0 0 auto; width: 68px; height: 70px; background: #3a3a3a;
+    flex: 0 0 auto; width: 70px; height: 80px; background: #3a3a3a;
     border: 2px solid #555; border-radius: 8px;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: 2px; font-size: 9px; text-align: center; cursor: pointer;
@@ -56,12 +56,18 @@
   .card:active { transform: scale(0.95); }
   .card.selected { border-color: #7ec8ff; background: #2a4a6a; }
   .card.disabled { opacity: 0.4; }
-  .card .emoji { font-size: 20px; line-height: 1; }
-  .card .name { margin-top: 1px; font-weight: bold; color: #eee; }
+  .card-thumb {
+    width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .card-thumb img { width: 44px; height: 44px; object-fit: contain; display: block; }
+  .card .emoji { font-size: 24px; line-height: 1; }
+  .card .name { margin-top: 1px; font-weight: bold; color: #eee; font-size: 9px; }
   .card .cost { color: #7ec8ff; font-weight: bold; font-size: 10px; }
 
   #overlay {
-    position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.92);
+    position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.92);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     text-align: center; padding: 16px; overflow-y: auto;
   }
@@ -72,6 +78,7 @@
   }
   .hidden { display: none !important; }
 
+  /* ============ MINIMALISTISCHER TITELBILDSCHIRM ============ */
   #ovTitleScreen {
     position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -83,36 +90,48 @@
   #titleFallbackBg canvas { width: 100%; height: 100%; display: block; }
   #titleFallbackBg.hidden { display: none; }
   #titleCenter {
-    position: relative; z-index: 2; width: 100%; max-width: 460px;
-    background: rgba(15,15,15,0.78); border: 2px solid rgba(255,255,255,0.18);
-    border-radius: 18px; padding: 20px 18px;
-    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-    box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+    position: relative; z-index: 2; width: 100%; max-width: 420px;
+    background: transparent; border: none; border-radius: 0; padding: 0;
+    backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
   }
   #titleLogo {
-    font-size: 32px; font-weight: 900; color: #ffb347;
-    text-shadow: 0 3px 0 #6b3a00, 0 6px 14px rgba(0,0,0,0.8);
-    letter-spacing: 1px; line-height: 1.05; margin-bottom: 4px;
+    font-size: 32px; font-weight: 800; color: #ffb347;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.95), 0 1px 0 #4a2600;
+    letter-spacing: 1.5px; line-height: 1.05; margin-bottom: 4px;
   }
-  #titleSub { color: #ccc; font-size: 13px; margin-bottom: 18px; font-weight: 600; }
+  #titleSub {
+    color: #ddd; font-size: 13px; margin-bottom: 22px; font-weight: 500;
+    letter-spacing: 0.5px; text-shadow: 0 1px 6px rgba(0,0,0,0.9);
+  }
+  #titleButtons { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .menu-btn {
-    display: block; width: 100%; padding: 15px 20px; margin: 8px 0;
-    background: linear-gradient(180deg, #8ad4ff 0%, #4ea5e0 100%);
-    color: #0d1b24; border: 2px solid #b8e6ff; border-radius: 14px;
-    font-size: 18px; font-weight: 900; cursor: pointer;
-    box-shadow: 0 4px 0 #245c80, 0 6px 12px rgba(0,0,0,0.5);
-    transition: transform 0.08s, box-shadow 0.08s;
+    display: block; width: auto; min-width: 210px; max-width: 100%;
+    padding: 11px 30px; margin: 0 auto;
+    background: rgba(16, 22, 20, 0.58);
+    color: #f5f5f5; border: 1px solid rgba(255,255,255,0.32);
+    border-radius: 999px; font-size: 15px; font-weight: 600;
+    letter-spacing: 0.4px; cursor: pointer;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+    transition: background 0.15s, transform 0.08s, border-color 0.15s;
   }
-  .menu-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #245c80; }
+  .menu-btn.primary {
+    background: rgba(126, 200, 255, 0.22);
+    border-color: rgba(160, 220, 255, 0.75);
+    color: #ffffff;
+  }
+  .menu-btn:active {
+    transform: scale(0.96);
+    background: rgba(126, 200, 255, 0.35);
+  }
   .menu-btn.sec {
-    background: linear-gradient(180deg, #5a5a5a 0%, #3d3d3d 100%);
-    color: #eee; border-color: #777;
-    box-shadow: 0 4px 0 #222, 0 6px 12px rgba(0,0,0,0.5); font-size: 16px;
+    background: rgba(255,255,255,0.07);
+    border-color: rgba(255,255,255,0.22);
+    color: #ddd; font-size: 14px;
   }
-  .menu-btn.sec:active { box-shadow: 0 1px 0 #222; }
 
   #ovSettings, #ovWorlds, #ovStandard {
-    background: rgba(15,15,15,0.94); border: 2px solid #555;
+    background: rgba(15,15,15,0.94); border: 1px solid #444;
     border-radius: 16px; padding: 18px 16px; width: 100%; max-width: 480px; margin: auto;
   }
   .setting-row { display: flex; flex-direction: column; align-items: flex-start;
@@ -120,9 +139,12 @@
   .setting-row label { font-size: 14px; font-weight: bold; color: #eee;
     margin-bottom: 6px; display: flex; justify-content: space-between; width: 100%; }
   .setting-row input[type="range"] { width: 100%; height: 28px; accent-color: #7ec8ff; cursor: pointer; }
-  #overlay h1 { color: #ffb347; margin: 0 0 8px; font-size: 22px; }
+  #overlay h1 { color: #ffb347; margin: 0 0 8px; font-size: 21px; }
   #overlay p { color: #ccc; margin: 4px 0; font-size: 13px; max-width: 400px; }
-  #ovButtons { display: flex; flex-direction: column; gap: 8px; align-items: center; margin-top: 14px; width: 100%; }
+  .menu-buttons {
+    display: flex; flex-direction: column; gap: 8px; align-items: center;
+    margin-top: 14px; width: 100%;
+  }
   .world-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; width: 100%; margin-top: 10px; }
   .world-card {
     background: #333; border: 2px solid #555; border-radius: 10px; padding: 7px 4px;
@@ -167,13 +189,15 @@
     <div id="titleCenter">
       <div id="titleLogo">ANGRIFF DER TITANEN</div>
       <div id="titleSub">Verteidigung der Mauer</div>
-      <button class="menu-btn" id="btnPlay">▶ Spielen</button>
-      <button class="menu-btn sec" id="btnSettings">⚙️ Einstellungen</button>
+      <div id="titleButtons">
+        <button class="menu-btn primary" id="btnPlay">▶ Spielen</button>
+        <button class="menu-btn" id="btnSettings">⚙ Einstellungen</button>
+      </div>
     </div>
   </div>
 
   <div id="ovSettings" class="menu-screen hidden">
-    <h1>⚙️ Einstellungen</h1>
+    <h1>⚙ Einstellungen</h1>
     <div class="setting-row">
       <label><span>🎵 Musik</span><span id="musicValLabel">50%</span></label>
       <input type="range" id="musicSlider" min="0" max="100" value="50">
@@ -183,10 +207,10 @@
       <input type="range" id="sfxSlider" min="0" max="100" value="80">
     </div>
     <p class="hint">
-      Musikdateien: <b>music_menu.mp3</b> (Titelbild) und <b>music_game.mp3</b> (Level),
-      optional <b>music_boss.mp3</b> (Boss). Fehlende Dateien → Synth-Fallback.
+      Musikdateien: <b>music_menu.mp3</b> (Titelbild/Menü) und <b>music_game.mp3</b> (Level),
+      optional <b>music_boss.mp3</b> (Boss).
     </p>
-    <div id="ovButtons">
+    <div class="menu-buttons" id="ovSettingsButtons">
       <button class="menu-btn sec" id="btnSettingsBack">⬅ Zurück</button>
     </div>
   </div>
@@ -196,15 +220,15 @@
     <p>Wähle eine Welt zum Verteidigen</p>
     <div class="debug-banner">🔧 Testmodus: Alle Welten & Wellen frei</div>
     <div id="worldGrid" class="world-grid"></div>
-    <div id="ovButtons">
+    <div class="menu-buttons" id="ovWorldsButtons">
       <button class="menu-btn sec" id="btnWorldsBack">🏠 Hauptmenü</button>
     </div>
   </div>
 
   <div id="ovStandard" class="menu-screen hidden">
     <h1 id="ovTitle">Angriff der Titanen</h1>
-    <p id="ovText">Verteidige die Mauer!</p>
-    <div id="ovButtons"></div>
+    <p id="ovText"></p>
+    <div class="menu-buttons" id="ovStandardButtons"></div>
   </div>
 </div>
 
@@ -281,6 +305,7 @@ let canvas, ctx;
 let bgCanvas = null;
 
 const game = {
+  state: 'title', // 'title' | 'menu' | 'playing' | 'won' | 'lost'
   running:false, worldIndex:0, wave:0, waveActive:false,
   gas:GAS_START, gasTimer:0,
   grid:[], titans:[], projectiles:[], particles:[], effects:[],
@@ -343,16 +368,37 @@ function loadImageAutoTransparent(name, src) {
     wctx.fillRect(0, 0, FINAL, FINAL);
     game.images[name] = off2;
     game.whiteImages[name] = white;
+    updateCardImage(name);
   };
   img.onerror = () => {};
   img.src = src;
+}
+
+function updateCardImage(name) {
+  const card = document.querySelector('.card[data-id="' + name + '"]');
+  if (!card) return;
+  const imgData = game.images[name];
+  if (!imgData) return;
+  const thumb = card.querySelector('.card-thumb');
+  if (!thumb) return;
+  const c = document.createElement('canvas');
+  c.width = 48; c.height = 48;
+  const cx = c.getContext('2d');
+  cx.imageSmoothingEnabled = true;
+  cx.imageSmoothingQuality = 'high';
+  cx.drawImage(imgData, 0, 0, 48, 48);
+  thumb.innerHTML = '';
+  const img = document.createElement('img');
+  img.src = c.toDataURL('image/png');
+  img.draggable = false;
+  thumb.appendChild(img);
 }
 
 function preloadImages() {
   CHARACTERS.forEach(ch => loadImageAutoTransparent(ch.id, ch.id + '.png'));
   loadImageAutoTransparent('t5', 'titan5.png');
   loadImageAutoTransparent('t10', 'titan10.png');
-  loadImageAutoTransparent('t15', 't15.png');
+  loadImageAutoTransparent('t15', 'titan15.png');
   Object.keys(BOSSES).forEach(id => loadImageAutoTransparent(id, 'boss_' + id + '.png'));
 }
 
@@ -442,7 +488,7 @@ function initTitleBackground() {
   }
 }
 
-// ============ HINTERGRUND-SYSTEM (9 MAPS) ============
+// ============ HINTERGRUND-SYSTEM ============
 function mulberry32(a) {
   return function() {
     a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -467,12 +513,9 @@ function buildBackground() {
 
   for (let r = 0; r < ROWS; r++) {
     for (let col = 0; col < COLS; col++) {
-      const x = BOARD_X + col * CELL_W;
-      const y = BOARD_Y + r * CELL_H;
-      drawTile(c, th, w, x, y, r, col, rng);
+      drawTile(c, th, w, BOARD_X + col * CELL_W, BOARD_Y + r * CELL_H, r, col, rng);
     }
   }
-
   drawWallBg(c, th, rng);
 }
 
@@ -480,7 +523,6 @@ function drawFrameBackground(c, th, w, rng) {
   const W = CANVAS_W, H = CANVAS_H;
   const topH = BOARD_Y, botY = BOARD_Y + BOARD_H, rightX = BOARD_X + BOARD_W;
   const theme = w.theme;
-
   c.fillStyle = th.tileB; c.fillRect(0, 0, W, H);
 
   if (theme === 'grass') {
@@ -751,7 +793,6 @@ function drawWallBg(c, th, rng) {
   }
 }
 
-// ============ ANIMIERTE HINTERGRUND-EBENE ============
 function drawAnimatedFrame(t) {
   const theme = WORLDS[game.worldIndex].theme;
   if (theme === 'grass' || theme === 'stone') {
@@ -828,7 +869,8 @@ function drawAnimatedFrame(t) {
 // ============ AUDIO: MUSIK + SFX ============
 const music = {
   menu: null, game: null, boss: null,
-  menuReady: false, gameReady: false, bossReady: false
+  menuReady: false, gameReady: false, bossReady: false,
+  currentKey: null
 };
 
 function initMusicFiles() {
@@ -843,61 +885,80 @@ function initMusicFiles() {
       el.src = src;
       el.loop = true;
       el.preload = 'auto';
-      const setReady = () => { music[key + 'Ready'] = true; updateMusicPlayback(); };
+      const setReady = () => { music[key + 'Ready'] = true; updateMusicPlayback(false); };
       el.addEventListener('canplaythrough', setReady);
       el.addEventListener('loadeddata', setReady);
-      el.addEventListener('error', () => { music[key + 'Ready'] = false; updateMusicPlayback(); });
-      el.addEventListener('ended', () => { try { el.currentTime = 0; } catch(e){} updateMusicPlayback(); });
+      el.addEventListener('error', () => { music[key + 'Ready'] = false; updateMusicPlayback(false); });
+      el.addEventListener('ended', () => {
+        try { el.currentTime = 0; el.play().catch(() => {}); } catch (e) {}
+      });
       el.load();
       music[key] = el;
     });
   } catch (e) {}
 }
 
-function setMusicMode(mode) {
+function setMusicMode(mode, forceRestart) {
   game.musicMode = mode;
-  updateMusicPlayback();
+  updateMusicPlayback(!!forceRestart);
 }
 
-function updateMusicPlayback() {
+function updateMusicPlayback(forceRestart) {
   const want = game.wantMusicPlay;
   const vol = Math.max(0, Math.min(1, game.musicVolume));
-  const bossActive = game.running && game.titans.some(t => t.isBoss && t.alive);
+  const bossActive = game.state === 'playing' && game.titans.some(t => t.isBoss && t.alive);
 
-  let target = null;
+  let desiredKey = null;
   if (want) {
     if (game.musicMode === 'menu') {
-      if (music.menuReady) target = music.menu;
+      desiredKey = music.menuReady ? 'menu' : 'synth';
     } else if (game.musicMode === 'game') {
-      if (bossActive && music.bossReady) target = music.boss;
-      else if (music.gameReady) target = music.game;
+      if (bossActive && music.bossReady) desiredKey = 'boss';
+      else if (music.gameReady) desiredKey = 'game';
+      else desiredKey = 'synth';
     }
   }
 
+  const changed = desiredKey !== music.currentKey;
+  const needRestart = forceRestart || changed;
+
   ['menu', 'game', 'boss'].forEach(k => {
     const el = music[k];
-    if (el && el !== target && !el.paused) { try { el.pause(); } catch (e) {} }
+    if (!el) return;
+    el.volume = vol;
+    if (k !== desiredKey) {
+      if (!el.paused) { try { el.pause(); } catch (e) {} }
+      if (changed || forceRestart) {
+        try { el.currentTime = 0; } catch (e) {}
+      }
+    }
   });
 
-  if (target) {
-    target.volume = vol;
-    if (target.paused) {
-      const p = target.play();
+  if (desiredKey && desiredKey !== 'synth') {
+    const el = music[desiredKey];
+    if (needRestart) {
+      try { el.currentTime = 0; } catch (e) {}
+    }
+    if (el.paused || needRestart) {
+      const p = el.play();
       if (p && p.catch) p.catch(() => {});
     }
     if (game.musicTimer) { clearInterval(game.musicTimer); game.musicTimer = null; }
     game.musicStarted = false;
-  } else {
-    if (want) {
-      if (!game.musicStarted) {
-        game.musicStarted = true;
-        startMusicLoop();
-      }
-    } else {
-      if (game.musicTimer) { clearInterval(game.musicTimer); game.musicTimer = null; }
-      game.musicStarted = false;
+  } else if (desiredKey === 'synth') {
+    if (needRestart) {
+      game.musicStep = 0;
     }
+    if (!game.musicStarted) {
+      game.musicStarted = true;
+      startMusicLoop();
+    }
+  } else {
+    if (game.musicTimer) { clearInterval(game.musicTimer); game.musicTimer = null; }
+    game.musicStarted = false;
   }
+
+  music.currentKey = desiredKey;
 }
 
 function initAudio() {
@@ -908,16 +969,26 @@ function initAudio() {
       game.musicGain = game.audioCtx.createGain();
       game.musicGain.gain.value = game.musicVolume;
       game.musicGain.connect(game.audioCtx.destination);
+
       game.sfxGain = game.audioCtx.createGain();
       game.sfxGain.gain.value = game.sfxVolume;
-      game.sfxGain.connect(game.audioCtx.destination);
+
+      const comp = game.audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.knee.value = 24;
+      comp.ratio.value = 8;
+      comp.attack.value = 0.003;
+      comp.release.value = 0.2;
+
+      game.sfxGain.connect(comp);
+      comp.connect(game.audioCtx.destination);
     } catch (e) { game.audioCtx = null; }
   }
   if (game.audioCtx && game.audioCtx.state === 'suspended') {
     game.audioCtx.resume().catch(() => {});
   }
   game.wantMusicPlay = true;
-  updateMusicPlayback();
+  updateMusicPlayback(false);
 }
 
 const MUSIC_BASS = [73.42, 73.42, 87.31, 65.41];
@@ -976,7 +1047,7 @@ function sfxTone(freq, dur, type = 'sine', vol = 0.15, delay = 0, endFreq = null
   osc.start(now); osc.stop(now + dur + 0.03);
 }
 
-function sfxNoise(dur, type, f0, f1, vol, q = 1, delay = 0) {
+function sfxNoise(dur, type, f0, f1, vol, q = 1, delay = 0, attack = 0.005) {
   if (!game.audioCtx || !game.sfxGain) return;
   const c = game.audioCtx;
   const now = c.currentTime + delay;
@@ -987,10 +1058,98 @@ function sfxNoise(dur, type, f0, f1, vol, q = 1, delay = 0) {
   flt.frequency.setValueAtTime(Math.max(30, f0), now);
   flt.frequency.exponentialRampToValueAtTime(Math.max(30, f1), now + dur);
   const g = c.createGain();
-  g.gain.setValueAtTime(vol, now);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(vol, now + Math.min(attack, dur * 0.5));
   g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
   src.connect(flt); flt.connect(g); g.connect(game.sfxGain);
   src.start(now); src.stop(now + dur + 0.03);
+}
+
+// ============ VERBESSERTE SPEZIFISCHE SFX ============
+function sfxBowShot() {
+  sfxTone(196, 0.14, 'triangle', 0.22, 0, 82);
+  sfxTone(294, 0.12, 'triangle', 0.16, 0.005, 110);
+  sfxTone(98, 0.16, 'sine', 0.18, 0, 49);
+  sfxNoise(0.07, 'bandpass', 2600, 900, 0.20, 2.0, 0);
+  sfxNoise(0.24, 'bandpass', 1700, 520, 0.14, 1.4, 0.02, 0.015);
+  sfxTone(520, 0.04, 'square', 0.05, 0, 200);
+}
+
+function sfxKnifeThrow() {
+  sfxTone(2400, 0.12, 'sine', 0.12, 0, 1900);
+  sfxTone(3600, 0.10, 'triangle', 0.09, 0.005, 2800);
+  sfxTone(1200, 0.09, 'sawtooth', 0.06, 0, 2400);
+  sfxNoise(0.16, 'bandpass', 2400, 650, 0.20, 2.2, 0, 0.006);
+  sfxNoise(0.10, 'highpass', 4000, 1500, 0.08, 1.0, 0.02);
+}
+
+function sfxVialThrow() {
+  sfxTone(1900, 0.09, 'sine', 0.10, 0);
+  sfxTone(2850, 0.08, 'sine', 0.08, 0.012);
+  sfxNoise(0.22, 'bandpass', 700, 1400, 0.16, 1.6, 0.02, 0.03);
+  sfxNoise(0.18, 'lowpass', 900, 300, 0.10, 0.9, 0.08);
+  sfxNoise(0.18, 'bandpass', 1500, 450, 0.10, 1.2, 0.01);
+}
+
+function sfxPotionBreak() {
+  sfxNoise(0.12, 'highpass', 4200, 1800, 0.22, 1.2, 0, 0.002);
+  sfxTone(3100, 0.12, 'sine', 0.11, 0, 2600);
+  sfxTone(4400, 0.10, 'sine', 0.08, 0.015, 3600);
+  sfxTone(2300, 0.14, 'triangle', 0.08, 0.03, 1800);
+  sfxNoise(0.25, 'bandpass', 5000, 2500, 0.12, 1.5, 0.01);
+  sfxNoise(0.45, 'lowpass', 1400, 350, 0.18, 1.0, 0.03, 0.01);
+  sfxTone(320, 0.25, 'sine', 0.12, 0.02, 140);
+  sfxNoise(0.6, 'highpass', 3200, 2200, 0.08, 0.8, 0.12, 0.04);
+}
+
+function sfxArrowHit() {
+  sfxTone(160, 0.10, 'sine', 0.24, 0, 65);
+  sfxNoise(0.09, 'lowpass', 800, 200, 0.18, 0.8, 0);
+  sfxNoise(0.04, 'bandpass', 2200, 1000, 0.08, 1.5, 0);
+}
+
+function sfxKnifeHit() {
+  sfxTone(2100, 0.08, 'sine', 0.14, 0, 1700);
+  sfxTone(3200, 0.07, 'triangle', 0.10, 0.008);
+  sfxTone(130, 0.11, 'sine', 0.22, 0, 55);
+  sfxNoise(0.08, 'bandpass', 1900, 600, 0.14, 1.5, 0);
+}
+
+function sfxSlash() {
+  sfxNoise(0.15, 'bandpass', 2300, 420, 0.24, 2.2, 0, 0.004);
+  sfxTone(2600, 0.09, 'sine', 0.07, 0.02, 2000);
+  sfxTone(650, 0.12, 'sawtooth', 0.06, 0, 220);
+}
+
+function sfxHorn() {
+  sfxTone(293, 0.38, 'sawtooth', 0.12, 0, 440);
+  sfxTone(370, 0.32, 'sawtooth', 0.09, 0.12, 554);
+  sfxTone(220, 0.3, 'triangle', 0.08, 0, 330);
+}
+
+function sfxShield() {
+  sfxTone(320, 0.16, 'triangle', 0.18, 0, 280);
+  sfxTone(780, 0.14, 'sine', 0.12, 0.005, 680);
+  sfxTone(1350, 0.12, 'sine', 0.08, 0.01);
+  sfxNoise(0.1, 'bandpass', 1100, 350, 0.15, 1.4, 0);
+  sfxTone(110, 0.12, 'square', 0.10, 0, 80);
+}
+
+function sfxStep(size = 1) {
+  const f = 58 / Math.max(0.7, size);
+  sfxTone(f, 0.18, 'sine', 0.14, 0, f * 0.55);
+  sfxNoise(0.12, 'lowpass', 240, 70, 0.10 * Math.min(1.5, size), 0.8, 0);
+}
+
+function sfxTitanHit() {
+  sfxTone(140, 0.16, 'sawtooth', 0.14, 0, 75);
+  sfxNoise(0.12, 'lowpass', 450, 120, 0.12, 0.9, 0);
+}
+
+function sfxTitanDie() {
+  sfxTone(130, 0.45, 'sawtooth', 0.18, 0, 42);
+  sfxNoise(0.35, 'lowpass', 400, 80, 0.14, 0.8, 0);
+  sfxTone(90, 0.35, 'triangle', 0.12, 0.05, 35);
 }
 
 function playSound(type) {
@@ -1000,62 +1159,18 @@ function playSound(type) {
   if (game.sfxVolume <= 0.001) return;
 
   switch (type) {
-    case 'shootArrow':
-      sfxTone(720, 0.07, 'triangle', 0.10, 0, 300);
-      sfxTone(220, 0.12, 'sawtooth', 0.10, 0.01, 90);
-      sfxNoise(0.12, 'highpass', 2600, 900, 0.12, 0.8, 0.01);
-      break;
-    case 'shootKnife':
-      sfxNoise(0.16, 'bandpass', 2000, 500, 0.16, 1.3, 0);
-      sfxTone(1700, 0.08, 'sine', 0.07, 0.03, 1000);
-      break;
-    case 'throwVial':
-      sfxTone(1450, 0.06, 'sine', 0.10, 0);
-      sfxTone(2100, 0.06, 'sine', 0.08, 0.05);
-      sfxNoise(0.18, 'lowpass', 700, 250, 0.10, 0.9, 0);
-      break;
-    case 'glass':
-      sfxNoise(0.16, 'highpass', 4200, 1600, 0.18, 1.0, 0);
-      sfxTone(2400, 0.08, 'sine', 0.10, 0);
-      sfxTone(3100, 0.07, 'sine', 0.08, 0.04);
-      sfxTone(1900, 0.09, 'sine', 0.07, 0.08);
-      sfxTone(150, 0.22, 'sine', 0.12, 0);
-      break;
-    case 'arrowHit':
-      sfxTone(150, 0.10, 'sine', 0.15, 0, 70);
-      sfxNoise(0.08, 'lowpass', 900, 220, 0.12, 0.8, 0);
-      sfxNoise(0.05, 'bandpass', 1300, 400, 0.07, 1.2, 0.01);
-      break;
-    case 'knifeHit':
-      sfxTone(1850, 0.06, 'sine', 0.12, 0);
-      sfxTone(2700, 0.05, 'sine', 0.08, 0.02);
-      sfxNoise(0.06, 'highpass', 3000, 1200, 0.10, 0.8, 0);
-      break;
-    case 'slash':
-      sfxNoise(0.15, 'bandpass', 1500, 350, 0.20, 1.5, 0);
-      sfxTone(650, 0.12, 'sawtooth', 0.07, 0, 200);
-      break;
-    case 'horn':
-      sfxTone(300, 0.35, 'sawtooth', 0.13, 0, 480);
-      sfxTone(480, 0.25, 'sawtooth', 0.10, 0.20, 620);
-      break;
-    case 'shield':
-      sfxTone(120, 0.16, 'square', 0.14, 0);
-      sfxTone(900, 0.09, 'sine', 0.08, 0);
-      sfxNoise(0.10, 'bandpass', 1000, 300, 0.12, 1.2, 0);
-      break;
-    case 'step':
-      sfxTone(58, 0.16, 'sine', 0.12, 0, 40);
-      sfxNoise(0.10, 'lowpass', 220, 80, 0.08, 0.8, 0);
-      break;
-    case 'titanHit':
-      sfxTone(150, 0.18, 'sawtooth', 0.14, 0, 80);
-      sfxNoise(0.10, 'lowpass', 500, 150, 0.09, 0.8, 0);
-      break;
-    case 'titanDie':
-      sfxTone(120, 0.40, 'sawtooth', 0.16, 0, 45);
-      sfxNoise(0.30, 'lowpass', 420, 100, 0.12, 0.8, 0);
-      break;
+    case 'shootArrow': sfxBowShot(); break;
+    case 'shootKnife': sfxKnifeThrow(); break;
+    case 'throwVial':  sfxVialThrow(); break;
+    case 'glass':      sfxPotionBreak(); break;
+    case 'arrowHit':   sfxArrowHit(); break;
+    case 'knifeHit':   sfxKnifeHit(); break;
+    case 'slash':      sfxSlash(); break;
+    case 'horn':       sfxHorn(); break;
+    case 'shield':     sfxShield(); break;
+    case 'step':       sfxStep(1); break;
+    case 'titanHit':   sfxTitanHit(); break;
+    case 'titanDie':   sfxTitanDie(); break;
     case 'place':
       sfxTone(660, 0.08, 'sine', 0.12, 0);
       sfxTone(880, 0.09, 'sine', 0.09, 0.06);
@@ -1102,7 +1217,6 @@ function init() {
   updateUI();
   requestAnimationFrame(loop);
 
-  // Jede Berührung versucht Audio zu starten/resumen
   document.addEventListener('pointerdown', () => { initAudio(); }, { passive: true });
 
   document.getElementById('btnPlay').addEventListener('click', () => {
@@ -1128,7 +1242,7 @@ function init() {
     game.musicVolume = parseInt(musicSlider.value, 10) / 100;
     musicValLabel.textContent = musicSlider.value + '%';
     if (game.musicGain) game.musicGain.gain.value = game.musicVolume;
-    updateMusicPlayback();
+    updateMusicPlayback(false);
   });
   sfxSlider.addEventListener('input', () => {
     initAudio();
@@ -1175,12 +1289,13 @@ function buildCards() {
     card.className = 'card';
     card.dataset.id = ch.id;
     card.innerHTML = `
-      <div class="emoji">${ch.emoji}</div>
+      <div class="card-thumb"><span class="emoji">${ch.emoji}</span></div>
       <div class="name">${ch.name.split(' ')[0]}</div>
       <div class="cost">⚡${ch.cost}</div>
     `;
     card.addEventListener('click', () => selectCharacter(ch.id));
     bar.appendChild(card);
+    if (game.images[ch.id]) updateCardImage(ch.id);
   });
 }
 
@@ -1259,7 +1374,7 @@ function skipWave() {
   game.spawnTimer = 0;
   if (game.wave < world.waves) game.wave++;
   else game.wave = 1;
-  updateMusicPlayback();
+  updateMusicPlayback(false);
   updateUI();
   playSound('wave');
 }
@@ -1314,7 +1429,7 @@ function updateWaves(dt) {
       game.spawnTimer = 0;
       playSound('boss');
       game.screenShake = 10;
-      updateMusicPlayback();
+      updateMusicPlayback(false);
     }
   }
   if (game.spawnQueue.length === 0 && game.titans.length === 0) {
@@ -1525,7 +1640,7 @@ function killTitan(t) {
   playSound('titanDie');
   if (t.isBoss) {
     game.screenShake = 15;
-    updateMusicPlayback();
+    updateMusicPlayback(false);
   }
 }
 
@@ -1770,97 +1885,57 @@ function drawProjectiles() {
     ctx.translate(p.x, p.y);
 
     if (p.kind === 'arrow') {
-      // Echter Pfeil: Schaft, Spitze, Federn, Nocke
       ctx.rotate(p.angle);
-
-      // Schaft (Holz)
       ctx.strokeStyle = '#b98a4a';
       ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(-16, 0);
-      ctx.lineTo(12, 0);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(12, 0); ctx.stroke();
 
-      // Metallspitze
       const g = ctx.createLinearGradient(12, -4, 20, 4);
       g.addColorStop(0, '#eef3f8');
       g.addColorStop(0.5, '#aab6c2');
       g.addColorStop(1, '#7c8792');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.moveTo(21, 0);
-      ctx.lineTo(12, -4.2);
-      ctx.lineTo(13.5, 0);
-      ctx.lineTo(12, 4.2);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(21, 0); ctx.lineTo(12, -4.2); ctx.lineTo(13.5, 0); ctx.lineTo(12, 4.2);
+      ctx.closePath(); ctx.fill();
 
-      // Federn (Fletching)
       ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.moveTo(-16, 0); ctx.lineTo(-20, -4); ctx.lineTo(-13, -2.2); ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-16, 0); ctx.lineTo(-20, 4); ctx.lineTo(-13, 2.2); ctx.closePath();
-      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(-20, -4); ctx.lineTo(-13, -2.2); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(-20, 4); ctx.lineTo(-13, 2.2); ctx.closePath(); ctx.fill();
 
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.beginPath();
-      ctx.moveTo(-13, 0); ctx.lineTo(-17, -3.2); ctx.lineTo(-11, -1.8); ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-13, 0); ctx.lineTo(-17, 3.2); ctx.lineTo(-11, 1.8); ctx.closePath();
-      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(-17, -3.2); ctx.lineTo(-11, -1.8); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(-17, 3.2); ctx.lineTo(-11, 1.8); ctx.closePath(); ctx.fill();
 
-      // Nocke
       ctx.fillStyle = '#6b4a2b';
       ctx.fillRect(-17.5, -1.2, 2, 2.4);
 
     } else if (p.kind === 'knife') {
-      // Messer: fliegt OHNE Drehung, nur in Flugrichtung ausgerichtet
       ctx.rotate(p.angle);
-
-      // Klinge
       const g = ctx.createLinearGradient(-2, -3, 16, 3);
       g.addColorStop(0, '#f2f6fa');
       g.addColorStop(0.5, '#b8c2cc');
       g.addColorStop(1, '#8a949e');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.moveTo(-2, -3.2);
-      ctx.lineTo(10, -3.6);
-      ctx.lineTo(16, 0);
-      ctx.lineTo(10, 3.6);
-      ctx.lineTo(-2, 3.2);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(-2, -3.2); ctx.lineTo(10, -3.6); ctx.lineTo(16, 0);
+      ctx.lineTo(10, 3.6); ctx.lineTo(-2, 3.2); ctx.closePath(); ctx.fill();
 
-      // Klingen-Highlight
       ctx.strokeStyle = 'rgba(255,255,255,0.8)';
       ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, -1);
-      ctx.lineTo(12, -1.2);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -1); ctx.lineTo(12, -1.2); ctx.stroke();
 
-      // Parierstange
       ctx.fillStyle = '#8a8f96';
       ctx.fillRect(-4, -4.6, 2.6, 9.2);
 
-      // Griff
       ctx.fillStyle = '#5a3d24';
       ctx.fillRect(-11, -1.8, 7.5, 3.6);
 
-      // Knauf
       ctx.fillStyle = '#8a8f96';
-      ctx.beginPath();
-      ctx.arc(-11.5, 0, 2.2, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(-11.5, 0, 2.2, 0, Math.PI * 2); ctx.fill();
 
     } else if (p.kind === 'vial') {
-      // Giftfläschchen mit leichtem Wobble
       ctx.rotate(Math.sin(game.time * 14) * 0.25);
-
       const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 14);
       g.addColorStop(0, 'rgba(120,255,150,0.7)');
       g.addColorStop(1, 'rgba(120,255,150,0)');
@@ -2119,8 +2194,9 @@ function hideAllMenus() {
   });
 }
 function showTitleScreen() {
+  game.state = 'title';
   game.running = false;
-  setMusicMode('menu');
+  setMusicMode('menu', true);
   hideAllMenus();
   document.getElementById('ovTitleScreen').classList.remove('hidden');
   document.getElementById('overlay').classList.remove('hidden');
@@ -2141,23 +2217,27 @@ function showOverlay(title, text, buttons) {
   document.getElementById('ovStandard').classList.remove('hidden');
   document.getElementById('ovTitle').textContent = title;
   document.getElementById('ovText').textContent = text;
-  const container = document.getElementById('ovButtons');
+  const container = document.getElementById('ovStandardButtons');
   container.innerHTML = '';
   buttons.forEach(b => {
     const btn = document.createElement('button');
-    btn.className = 'menu-btn' + (b.secondary ? ' sec' : '');
+    btn.type = 'button';
+    btn.className = 'menu-btn' + (b.primary ? ' primary' : (b.secondary ? ' sec' : ''));
     btn.textContent = b.text;
-    btn.onclick = () => {
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
       document.getElementById('overlay').classList.add('hidden');
       b.cb();
-    };
+    });
     container.appendChild(btn);
   });
   document.getElementById('overlay').classList.remove('hidden');
 }
 function showWorldSelect() {
+  game.state = 'menu';
   game.running = false;
-  setMusicMode('menu');
+  setMusicMode('menu', true);
   hideAllMenus();
   document.getElementById('ovWorlds').classList.remove('hidden');
   document.getElementById('overlay').classList.remove('hidden');
@@ -2190,9 +2270,11 @@ function showWorldSelect() {
 }
 
 function winWorld() {
+  if (game.state !== 'playing') return;
+  game.state = 'won';
   game.running = false;
   playSound('win');
-  setMusicMode('menu');
+  setMusicMode('menu', true);
   const world = WORLDS[game.worldIndex];
   const nextWorld = game.worldIndex + 1;
   if (nextWorld > game.maxUnlocked && nextWorld < WORLDS.length) {
@@ -2201,23 +2283,25 @@ function winWorld() {
   }
   if (nextWorld >= WORLDS.length) {
     showOverlay('🏆 SIEG!', 'Du hast alle 9 Welten verteidigt!', [
-      { text: '🌍 Weltauswahl', cb: showWorldSelect },
+      { text: '🌍 Weltauswahl', cb: showWorldSelect, primary: true },
       { text: '🏠 Hauptmenü', cb: showTitleScreen, secondary: true }
     ]);
   } else {
     showOverlay('🌍 Welt gewonnen!', `${world.name} verteidigt!`, [
-      { text: `Weiter: ${WORLDS[nextWorld].name}`, cb: () => { game.worldIndex = nextWorld; startWorld(); } },
+      { text: `▶ Weiter: ${WORLDS[nextWorld].name}`, cb: () => { game.worldIndex = nextWorld; startWorld(); }, primary: true },
       { text: '🌍 Weltauswahl', cb: showWorldSelect, secondary: true }
     ]);
   }
 }
 
 function loseGame() {
+  if (game.state !== 'playing') return;
+  game.state = 'lost';
   game.running = false;
   playSound('lose');
-  setMusicMode('menu');
+  setMusicMode('menu', true);
   showOverlay('💀 Niederlage', 'Ein Titan hat die Mauer erreicht!', [
-    { text: 'Nochmal versuchen', cb: () => startWorld() },
+    { text: '🔄 Nochmal versuchen', cb: () => startWorld(), primary: true },
     { text: '🌍 Weltauswahl', cb: showWorldSelect, secondary: true }
   ]);
 }
@@ -2229,9 +2313,10 @@ function startWorld() {
   game.bossSpawned = false; game.spawnTimer = 0;
   game.gas = GAS_START; game.gasTimer = 0;
   game.selectedChar = null; game.screenShake = 0; game.time = 0;
+  game.state = 'playing';
   game.running = true;
   buildBackground();
-  setMusicMode('game');
+  setMusicMode('game', true);
   document.getElementById('overlay').classList.add('hidden');
   updateUI();
   playSound('wave');
